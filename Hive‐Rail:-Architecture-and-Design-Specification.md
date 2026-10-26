@@ -40,7 +40,7 @@ Hive-Rail lets every FREMO participant run their own module cluster as an indepe
 - **Windows 7.** Rust no longer supports it officially. Laptops run as observer or simulator on Windows 10+ or Linux. Nodes with hardware run Linux (Orange Pi).
 - **Full PKI, OLED menus, ESP32 displays and timetables.** These come after the core has been proven.
 
-### 1.4 Changes compared to V6
+### 1.4 Changes compared to V0.1
 
 - Vector clocks and generation numbers are gone. A binding is active only when both sides report it (chapter 3).
 - Dual-drive is gone. Two boosters never power the same rail (chapter 5).
@@ -448,7 +448,7 @@ If the district owner receives no refresh for 2 s (starting value), it brings th
 
 ### 7.1 Driver trait
 
-The driver pushes events to the node; the safety path never polls. Compared with V6 the trait adds loco direction, per-loco emergency stop, loco release, a proper error type and an `Unknown` power state.
+The driver pushes events to the node; the safety path never polls. Compared with V0.1 the trait adds loco direction, per-loco emergency stop, loco release, a proper error type and an `Unknown` power state.
 
 ```rust
 use async_trait::async_trait;
