@@ -1,7 +1,3 @@
-Welcome to the Hive-Rail wiki!
-
-# Hive-Rail V1: Architecture and Design Specification
-
 > **Status:** design draft. Every timing value in this document is a starting value to be measured, not a promise. The design must be proven in simulation and on a bench setup before it is used on a layout. It is not production ready.
 
 **Contents**
