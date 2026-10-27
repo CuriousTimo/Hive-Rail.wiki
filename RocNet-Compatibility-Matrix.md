@@ -23,6 +23,21 @@ This is a compatibility target, not an implemented feature. Initial compatibilit
 
 The exact transport behavior can vary by RocNet implementation/version. Confirm framing, addressing, and delivery guarantees for each supported endpoint rather than assuming every transport has identical semantics.
 
+## RocNet Discovery on One LAN
+
+The supplied RocNet protocol reference describes UDP 8-bit as the default and recommended method, using multicast address `224.0.0.1` and port `4321`. It describes RocNet as peer-to-peer/masterless, with Rocrail acting as an ordinary network participant rather than a required master. It also defines these discovery-related behaviors:
+
+- Recipient ID `0` is broadcast: every unit evaluates the message. The reference says this can be used for queries to see which devices are available.
+- Stationary group action `identify` can report a node's class, manufacturer ID, version, I/O count, and sub-IP fields.
+- Reserved node ID `65535` is the initial ID for a new node; the reference says the Rocrail server assigns a new ID.
+- Network ID `0` means all networks.
+
+This gives us a practical LAN discovery starting point, but it does not by itself provide the topology and binding model Hive-Rail wants. The reserved-ID note says a new node starts at `65535` and a Rocrail server assigns a new ID, even though RocNet otherwise describes a masterless network. We need to determine whether that assignment is optional Rocrail behavior or required for interoperable RocNet nodes. Hive-Rail must not silently become a required master; it could preserve existing RocNet IDs within each network and use a separate stable Hive-Rail node identity.
+
+Hive-Rail node discovery is separate from RocNet's local discovery. The prototype uses Zenoh's native peer scouting at `224.0.0.224:7446`; it does not bind to RocNet/RocRail's `224.0.0.1:4321`. If a future local RocNet UDP adapter joins the Rocrail multicast group for interoperability, that remains a local transport adapter and must not be mistaken for Hive-Rail mesh discovery.
+
+For the first single-subnet prototype, test multicast query and identify without changing IDs or sending control commands. Then establish how the discovered RocNet node IDs map to Hive-Rail module IDs and how those announcements are bridged to Zenoh. Multicast discovery is LAN-local; cross-subnet peers still need Zenoh discovery/bootstrap.
+
 ## Message Matrix
 
 The group IDs and action names below come from the supplied RocNet protocol page and `rocnet-const.h` reference. This table describes intended routing, not a claim that every message has been validated or implemented.
@@ -73,6 +88,64 @@ The first implementation should carry the complete RocNet frame as an opaque pay
 | Message identity | Support duplicate detection and request/reply correlation where applicable |
 
 Do not treat transport delivery as authorization to actuate equipment. Each node must enforce local policy, and programming/configuration writes should be denied unless explicitly enabled. Preserve request/reply relationships and order where the RocNet operation depends on them. Unknown messages must not be reinterpreted as known commands.
+
+## Proposed Examples over Zenoh
+
+These are illustrative mappings, not an implemented envelope or final Zenoh key schema. The RocNet frame bytes remain unchanged; the Zenoh key and outer envelope provide the mesh session, routing, and loop-prevention context. `frame_hex` is used here for readability. An implementation may carry the same bytes as a binary payload.
+
+### Broadcast velocity zero
+
+The RocNet reference's “stop all locos” example is:
+
+```text
+RocNet UDP frame: 00 00 00 00 01 02 02 03 00 00 00
+RocNet ASCII HEX: @0000000001020203000000
+```
+
+The header has network ID `0`, recipient `0` (broadcast), sender `1`, group `2` (mobile), action `2` (velocity), and data length `3`. The three data bytes are velocity, direction, and lights; the reference says direction and lights are unchanged when their change bits are clear.
+
+An illustrative Zenoh publication could be:
+
+```text
+Key: hive/fremo-42/rocnet/net/0/broadcast
+Payload:
+{
+	"schema": "hive-rail-rocnet-envelope/1",
+	"origin_node": "module-a",
+	"origin_interface": "rocnet-udp",
+	"hop_count": 1,
+	"frame_hex": "0000000001020203000000"
+}
+```
+
+The receiving module adapter validates the session and hop metadata, then sends the unchanged RocNet frame onto its local RocNet transport. It marks the copy as mesh-originated locally so it is not broadcast back onto the mesh, preventing a loop.
+
+### Set one locomotive's velocity
+
+The RocNet reference's example for locomotive address `291`, velocity `48`, forward direction, and lights off is:
+
+```text
+RocNet UDP frame: 00 01 23 00 01 02 02 03 30 41 40
+RocNet ASCII HEX: @0001230001020203304140
+```
+
+The recipient address is `0x0123` (`291`). A proposed mesh route could use a Hive-Rail mapping from the RocNet network/address to the node that currently owns that locomotive:
+
+```text
+Key: hive/fremo-42/rocnet/net/0/recipient/291
+Route: RocNet network 0, address 291 -> current district-owner node
+Payload:
+{
+	"schema": "hive-rail-rocnet-envelope/1",
+	"origin_node": "module-a",
+	"origin_interface": "rocnet-udp",
+	"destination_node": "module-b",
+	"hop_count": 1,
+	"frame_hex": "0001230001020203304140"
+}
+```
+
+`destination_node` is mesh routing metadata, not a replacement for the RocNet recipient field. The receiving adapter delivers the original frame to the local RocNet endpoint. How Hive-Rail learns or changes the address-to-owner mapping is a separate distributed-ownership question.
 
 ## Questions to Resolve Before Coding
 
