@@ -2,13 +2,26 @@
 
 ## Goal
 
-RocNet is the first local railway protocol targeted for compatibility. Zenoh remains the inter-node mesh transport. A module-side adapter should carry RocNet messages to compatible peers through Zenoh and deliver messages from the mesh back to the intended local RocNet equipment.
+RocNet is the railway application protocol: its groups and actions describe locomotive, command-station, stationary-device, sensor, and related messages. UDP, TCP, MQTT, and serial are transports used by RocNet deployments. Hive-Rail adds Zenoh as another transport so RocNet messages can cross the distributed mesh; Zenoh does not replace or reinterpret the RocNet messages.
 
 ```text
-local RocNet equipment <-> RocNet adapter <-> Zenoh mesh <-> RocNet adapter <-> local RocNet equipment
+local RocNet equipment <-> existing RocNet transport <-> module adapter <-> Zenoh mesh
+																		<-> module adapter <-> existing RocNet transport <-> local RocNet equipment
 ```
 
-This is a compatibility target, not an implemented feature. It does not imply OpenLCB/LCC compatibility; translation between RocNet and another railway protocol requires a separate, explicit mapping.
+This is a compatibility target, not an implemented feature. Initial compatibility means preserving RocNet message semantics across the additional Zenoh transport, not translating RocNet into a new Hive-Rail railway protocol. It does not imply OpenLCB/LCC compatibility; translation between RocNet and another railway protocol requires a separate, explicit mapping.
+
+## Transport Matrix
+
+| Transport | Role at a module | Hive-Rail relationship | Compatibility requirements |
+| --- | --- | --- | --- |
+| UDP | Existing local RocNet transport | Adapter receives/sends RocNet frames and carries them over Zenoh to the remote module adapter | Preserve frame boundaries, addressing, broadcast behavior, and request/reply behavior |
+| TCP | Existing local RocNet transport | Same RocNet messages carried through the Zenoh mesh | Preserve stream framing, reconnect behavior, ordering, and request/reply behavior |
+| MQTT | Existing local RocNet transport | Bridge the existing RocNet/MQTT endpoint to a Zenoh mesh peer | Preserve topic-to-address mapping, QoS, retain/session behavior, and avoid echo loops |
+| Serial | Existing local RocNet transport | A local adapter reads/writes the serial framing and carries complete RocNet messages over Zenoh | Preserve framing, byte/ASCII encoding, timing, and reconnect behavior |
+| Zenoh | Additional Hive-Rail mesh transport | Carries RocNet frames between module adapters and separately carries Hive-Rail distributed-coordination traffic | Keep sessions isolated; route to the intended module; preserve frame payloads and required delivery semantics |
+
+The exact transport behavior can vary by RocNet implementation/version. Confirm framing, addressing, and delivery guarantees for each supported endpoint rather than assuming every transport has identical semantics.
 
 ## Message Matrix
 
@@ -37,6 +50,15 @@ The group IDs and action names below come from the supplied RocNet protocol page
 - **Mesh to local:** the receiving adapter validates the destination, applies local policy, and delivers the message to the matching RocNet interface.
 - **RocNet to RocNet:** preserve the RocNet message rather than translating it through an incomplete Hive-Rail semantic model.
 - **Cross-protocol:** map only explicitly supported meanings. Mark mappings lossless, partial, or unsupported; never silently drop fields or reinterpret an unknown action.
+
+## Distributed Coordination Layer
+
+Zenoh carries two distinct kinds of traffic:
+
+1. **RocNet traffic:** existing locomotive, accessory, sensor, and related RocNet messages. Carry their original semantics and addressing through the added transport.
+2. **Hive-Rail coordination:** node presence, topology/binding confirmation, district ownership, leases, seam arbitration, and fail-safe coordination across modules.
+
+Do not invent RocNet group meanings or repurpose existing actions for Hive-Rail coordination. First check whether RocNet already defines a suitable message. If it does not, keep the distributed coordination extension separately namespaced and versioned, and document how mixed-version nodes behave. Cross-protocol translation to LCC/OpenLCB remains a separate adapter, not an implicit effect of using Zenoh.
 
 ## Envelope and Routing Requirements
 
