@@ -17,6 +17,16 @@
 13. [Design decisions](#13-design-decisions)
 14. [Open questions](#14-open-questions)
 
+**Implementation status (2026-10-28):**
+
+| Part | State |
+| --- | --- |
+| District power on/off/halt, global emergency stop, short reporting (6) | Done, simulated command station; tested with Rocrail over LocoNet TCP |
+| Fast clock on `rn/ck`, clock master sync, LocoNet slot 123 output (7) | Done; tested between two nodes. Rocrail following the clock is not yet tested |
+| Dashboard and decoded RocNet/LocoNet log (11) | Partly done |
+| LocoNet over TCP (text and binary clients) | Done, see [LocoNet Adapter](LocoNet-Adapter) |
+| RocNet UDP adapter, loco commands, points and sensors, DCC-EX driver | Not started |
+
 ---
 
 ## 1. Decision
@@ -225,13 +235,19 @@ How each command station reports a short:
 
 RocNet group 7 carries the clock: action 1 `set`, action 2 `sync`, with data year (2 bytes), month, day, hour, minutes, temperature, divider and brightness.
 
-- The **clock source** is whoever sends `set` or `sync`: normally Rocrail. Every node stores the last sync and the divider, and calculates the time in between, so no node needs a sync for every minute.
-- If no external source is present, the live node with the lowest ID generates `sync` once per fast minute.
-- Every node shows the fast clock in its dashboard header and passes it to local equipment: slot 123 on a LocoNet central, `sync` on a local RocNet network.
+**Hive-Rail commands the fast clock.** Rocrail, centrals and throttles follow it; they never set it.
+
+- **Set:** an operator sets the clock (run or pause, rate, time) on any node's dashboard. The node sends a `set` on `rn/ck` and every node applies it.
+- **Every node counts locally** from the last `set` or `sync` at the divider rate, so the clock keeps running when a node loses contact.
+- **Clock master:** the online node with the lowest node ID sends a `sync` on every fast minute, which keeps all nodes in phase. If it leaves, the next lowest takes over with no jump, because every node already has the same state. A node that sees a new peer come online sends a `sync` so the newcomer has the clock at once.
+- **Divider** is used as the rate (1 to 60). A divider of 0 means paused, matching LocoNet's rate 0; RocNet does not define a pause.
+- **Towards local equipment:** every node writes LocoNet slot 123 (`OPC_WR_SL_DATA`, setter ID `7F 7E`) to its own LocoNet clients on each fast minute and on every change, so Rocrail, the central and FREDs show the same time ([LocoNet Adapter](LocoNet-Adapter)). Later: `sync` on a local RocNet network.
+- **Clock writes from LocoNet are ignored** and reported once per client: Rocrail or JMRI must have their own clock sync to LocoNet turned off.
 
 ```mermaid
 flowchart LR
-    SRC["Clock source<br/>Rocrail, or lowest node ID"] -->|"rn/ck set or sync"| ALL["Every node stores<br/>time and divider"]
+    OP["Operator on any node<br/>c, + -, [ ]"] -->|"rn/ck set"| ALL["Every node stores<br/>time and divider"]
+    SRC["Clock master<br/>lowest online node ID"] -->|"rn/ck sync each fast minute"| ALL
     ALL --> DASH["Dashboard header"]
     ALL --> LNC["LocoNet central slot 123"]
     ALL --> RNL["Local RocNet sync"]
@@ -273,7 +289,7 @@ Loco commands use command station velocity (action 6) and function (action 7), w
 ## 11. Node dashboard and CLI log
 
 ```text
-┌ HIVE-RAIL ─ node mac (RocNet 101) ─ session bench ──── fast clock 06:42 ÷4 ┐
+┌ HIVE-RAIL ─ node mac (RocNet 101) ─ session bench ──── FAST CLOCK 06:42 x4 ┐
 │ DISTRICT ON   LAST REQUEST  ON (power on from mac LocoNet, 10:02:13)          │
 ├ Nodes ───────────────────────────────────────────────────────────────────────┤
 │ Node      Heartbeat   Power   Command station   Locos   Last event           │
@@ -303,22 +319,24 @@ flowchart LR
         HM["Hive-Rail node<br/>simulated DCC-EX"]
     end
     subgraph win["Windows PC"]
-        HW["Hive-Rail node<br/>simulated DCC-EX<br/>RocNet UDP adapter"]
+        HW["Hive-Rail node<br/>simulated DCC-EX"]
         RR["Rocrail<br/>virtual command station"]
-        RR <-->|"RocNet UDP<br/>224.0.0.1:4321"| HW
+        RR <-->|"LocoNet over TCP<br/>port 1234"| HW
     end
     HM <-->|"Zenoh mesh, RocNet frames"| HW
 ```
 
 Built in this order:
 
-1. **District power and short reporting:** Rocrail switches track power on and off for the district of the node it is connected to, and the other node shows the change without switching; a simulated short on one node shows as `SHORT` on both dashboards and as power off in Rocrail.
-2. **Fast clock:** Rocrail's clock appears in both dashboard headers.
+Rocrail connects over LocoNet over TCP for now (`--loconet-tcp`, port 1234); the RocNet UDP adapter comes later.
+
+1. **Done. District power and short reporting:** Rocrail switches track power on and off for the district of the node it is connected to, and the other node shows the change without switching; a simulated short on one node shows as `SHORT` on both dashboards and as power off in Rocrail.
+2. **Done in software, Rocrail still to test. Fast clock:** Hive-Rail's clock, started on either node, appears in both dashboard headers and in Rocrail through LocoNet slot 123. Rocrail's own clock sync to LocoNet is turned off.
 3. **Clear CLI view:** decoded RocNet log, event pane, `--plain` output.
 4. **Loco commands:** Rocrail drives a loco whose district is on the MacBook.
 5. **Node restart** and reconnection.
 
-The earlier plan of connecting Rocrail over LocoNet over TCP remains possible through the [LocoNet Adapter](LocoNet-Adapter).
+Rocrail over RocNet UDP replaces LocoNet over TCP once the RocNet UDP adapter exists (4.5); both remain supported.
 
 ### 12.2 Stage 2: first LocoNet hardware
 
@@ -334,6 +352,7 @@ A LocoNet USB interface connects an Intellibox Basic and IntelliSwitch to one no
 | R4 | Every node has a fixed RocNet ID from its profile; Hive-Rail never depends on ID assignment by Rocrail |
 | R5 | A short trips only its own district and is reported to every node |
 | R10 | Power is per district: on, off and emergency stop switch only the district of the node that receives them, so the other districts keep running. The only layout-wide action is the explicit global emergency stop (halt on `rn/cs/all`); each district resumes on its own |
+| R11 | Hive-Rail commands the fast clock. The lowest online node ID syncs it each fast minute; clock writes from LocoNet clients are ignored |
 | R6 | Programming (groups 4 and 5) and host shutdown (group 0) never cross the mesh by default |
 | R7 | Only one node per LAN segment bridges RocNet UDP |
 | R8 | DCC-EX is the primary local command station; LocoNet centrals connect through the LocoNet adapter |
@@ -344,7 +363,7 @@ A LocoNet USB interface connects an Intellibox Basic and IntelliSwitch to one no
 | # | Question | How it will be answered |
 | --- | --- | --- |
 | R-Q1 | Which RocNet ID range should Hive-Rail nodes use so they never collide with Rocrail or RocNet hardware? | Proposal: from the profile, 100 to 999. Check against Rocrail's defaults |
-| R-Q2 | What does the clock `divider` mean exactly: the fast clock rate? | Record Rocrail's clock frames in stage 1 |
+| R-Q2 | What does the clock `divider` mean exactly: the fast clock rate? | Hive-Rail uses it as the rate. Confirm with Rocrail's RocNet clock frames when the RocNet UDP adapter exists |
 | R-Q3 | How does Rocrail expect speed 0 to 127 to map to 128-step DCC, and how is a per-loco emergency stop sent? | Record Rocrail's velocity frames in stage 1 |
 | R-Q4 | Does Rocrail send track power and halt as group 1 requests to recipient 0, and does it react to status events from several command stations? | Stage 1 |
 | R-Q5 | Should a short also be sent as a RocNet stationary `errorreport` (group 3, action 13) so Rocrail can show it? Error classes are not defined on the RocNet page | Check Rocrail's handling in stage 1 |

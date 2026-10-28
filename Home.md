@@ -28,8 +28,8 @@ flowchart LR
 
 ## Current focus
 
-1. Power on/off per district, with every district's power and short circuits shown on all nodes
-2. Fast clock shared by the mesh and shown on every node
-3. A clear CLI view with decoded RocNet and LocoNet messages
+1. **Done:** power on/off per district, a global emergency stop, and every district's power and short circuits shown on all nodes
+2. **Done in software:** one fast clock commanded by Hive-Rail, shown on every node and written to LocoNet slot 123 for Rocrail and centrals
+3. **In progress:** a clear CLI view with decoded RocNet and LocoNet messages
 
-First test setup: Hive-Rail on a MacBook and a Windows PC, with Rocrail on the Windows PC. Next: a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.
+First test setup: Hive-Rail on a MacBook and a Windows PC, with Rocrail connected over LocoNet over TCP (port 1234). Next: Rocrail following the Hive-Rail clock, then a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.

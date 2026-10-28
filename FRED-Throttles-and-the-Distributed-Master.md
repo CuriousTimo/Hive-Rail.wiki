@@ -1,4 +1,4 @@
-> **Note:** §6.6 below still describes layout-wide power. That is superseded: power is per district ([RocNet on the Mesh §6](RocNet-on-the-Mesh#6-district-power-emergency-stop-and-short-circuits), decision R10).
+> **Note:** two parts of this page are superseded. §6.6 describes layout-wide power: power is per district ([RocNet on the Mesh §6](RocNet-on-the-Mesh#6-district-power-emergency-stop-and-short-circuits), decision R10). The fast clock is set by Hive-Rail, not Rocrail ([RocNet on the Mesh §7](RocNet-on-the-Mesh#7-fast-clock), decision R11).
 
 > **Status: deferred.** FRED and Fredi support is postponed until the RocNet mesh, global power, short reporting and the fast clock work. This page keeps the design so it can be added later on top of [RocNet on the Mesh](RocNet-on-the-Mesh) without changing it.
 >

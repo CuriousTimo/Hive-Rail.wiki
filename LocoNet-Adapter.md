@@ -1,4 +1,6 @@
 > **Status:** design draft. The LocoNet adapter connects a Hive-Rail node to LocoNet equipment and translates to and from [RocNet on the mesh](RocNet-on-the-Mesh). Protocol facts come from the Digitrax *LocoNet Personal Use Edition 1.0* (PE). The PE is licensed for personal use only, so it is not stored in this repository; this page only summarises what is needed for interoperability.
+>
+> **Implemented (2026-10-28):** the LocoNet codec (validation, stream decoding, decoded log lines), LocoNet over TCP on port 1234 with text (LbServer) and binary clients detected per client, power (GPON, GPOFF, IDLE) for the node's district, and the fast clock written to slot 123. Tested with Rocrail. Not yet: USB serial, slot reads for a central, loco, switch and sensor translation.
 
 **Contents**
 
@@ -27,6 +29,30 @@ flowchart LR
 - Without FREDs on the mesh, the module LocoNet can stay connected to the central. The cabling rule for FREDs applies only when [FRED support](FRED-Throttles-and-the-Distributed-Master) is added.
 - Transports: LocoNet USB interface (serial) and LocoNet over TCP in the LbServer text format (`SEND` / `RECEIVE` lines, port 1234 by default).
 
+### Fast clock in slot 123, as recorded from Rocrail
+
+Recorded on 2026-10-28 with Rocrail connected over LocoNet TCP, slot server on, clock at 1:1:
+
+```text
+BB 7B 00 3F                                   RQ_SL_DATA  slot 123
+E7 0E 7B 01 7F 7F 5A 04 76 00 70 7F 70 3B     SL_RD_DATA  14:23 x1 (answered by Rocrail's slot server)
+EF 0E 7B 01 7F 7F 5B 04 76 00 70 7F 70 32     WR_SL_DATA  14:24 x1, set by 7F 70 (Rocrail)
+B4 6F 7F 5B                                   LONG_ACK    write accepted
+```
+
+| Byte | Field | Encoding |
+| --- | --- | --- |
+| 3 | `CLK_RATE` | 0 frozen, 1 real time, up to 127 |
+| 4, 5 | `FRAC_MINS` | sub-minute counter; Rocrail always sends `7F 7F` |
+| 6 | minutes | `(255 - (60 - m)) & 0x7F`, so 14:23 is `5A` (as JMRI) |
+| 7 | `TRK` | bit 0 power on, bit 1 not idle, bit 2 LocoNet 1.1 |
+| 8 | hours | `(256 - (24 - h)) & 0x7F`, so 14 is `76` |
+| 9 | `DAYS` | day count |
+| 10 | `CLK_CNTRL` | bit 6: valid clock data |
+| 11, 12 | setter ID | `7F 7x` is reserved for PCs: Rocrail `7F 70`, JMRI `7F 71`, Hive-Rail `7F 7E` |
+
+Rocrail reads slot 123 and writes the new time once per fast minute. Every slot-server answer and `LONG_ACK` arrives twice, because the interface echo reaches Rocrail's slot server as well; a reader treats identical repeats as one. JMRI's clock master writes slot 123 once per fast minute in the same way.
+
 ## 2. Translation to RocNet
 
 | LocoNet | Direction | RocNet on the mesh |
@@ -35,7 +61,7 @@ flowchart LR
 | `OPC_IDLE` | LocoNet to node | Emergency stop for this node's district only |
 | `OPC_IDLE` | mesh to LocoNet | Sent to local clients for a district stop and for the global emergency stop (halt on `rn/cs/all`) |
 | `TRK` power bit, unrequested power off | LocoNet to mesh | Status event on `rn/cs/node/{id}`, `node/{id}/power = Short` |
-| Slot 123 fast clock | both | Group 7 clock `sync` on `rn/ck` |
+| Slot 123 fast clock | mesh to LocoNet | `OPC_WR_SL_DATA` to slot 123 with setter ID `7F 7E`, on each fast minute and on every change of the `rn/ck` clock. Clock writes from LocoNet are ignored: Hive-Rail commands the clock |
 | `OPC_LOCO_SPD`, `OPC_LOCO_DIRF`, `OPC_LOCO_SND` from the central's own throttles | LocoNet to mesh | Group 1 velocity / function on `rn/loco/{address}`, with the address from the central's slot |
 | RocNet velocity / function for a loco in this district | mesh to LocoNet | Node acquires the address on the central (`OPC_LOCO_ADR`, null move) and writes speed and functions to that slot |
 | `OPC_SW_REQ`, `OPC_SW_REP` | both | Group 1 switch on `rn/node/{id}/dev`, events for feedback |
@@ -167,9 +193,9 @@ flowchart LR
     HM <-->|"Zenoh mesh"| HW
 ```
 
-- Power on/off from Rocrail switches the Intellibox, and the Intellibox's stop key switches power on every node.
+- Power on/off from Rocrail switches the Intellibox's district only; the other node shows the change. The Intellibox's stop key stops its own district; the global emergency stop from any node stops it too.
 - A short on the Intellibox shows as `SHORT` on both dashboards.
-- The fast clock from Rocrail appears on the Intellibox.
+- Hive-Rail's fast clock appears on the Intellibox (if it keeps a LocoNet clock slot) and in Rocrail.
 - IntelliSwitch points and outputs are controlled from Rocrail through the mesh.
 - The Intellibox Basic holds 32 locos, enough for this setup.
 
@@ -178,7 +204,7 @@ flowchart LR
 | # | Question | How it will be answered |
 | --- | --- | --- |
 | L-Q1 | How does the Intellibox Basic signal a short on LocoNet: `OPC_GPOFF`, the `TRK` byte, or something else? | Record in stage 2 |
-| L-Q2 | Do real devices encode the fast clock minutes and hours exactly as the PE describes? | Record slot 123 from the Intellibox in stage 2 |
+| L-Q2 | Do real devices encode the fast clock minutes and hours exactly as the PE describes? | Partly answered: Rocrail and JMRI store minutes as `(255 - (60 - m)) & 0x7F` and hours as `(256 - (24 - h)) & 0x7F`, which is not what the PE text says. Check the Intellibox in stage 2 |
 | L-Q3 | Functions above F8 are later LocoNet extensions not in the PE. Which does the Intellibox use? | Record in stage 2 |
 | L-Q4 | Which LocoNet USB interface is used, and does it need a specific baud rate or flow control? | Stage 2 setup |
 | L-Q5 | Can a Z21 in LocoNet slave mode still drive its own track? | Test with a real Z21 |
