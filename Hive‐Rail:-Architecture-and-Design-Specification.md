@@ -1,6 +1,6 @@
 > **Status:** design draft. Every timing value in this document is a starting value to be measured, not a promise. The design must be proven in simulation and on a bench setup before it is used on a layout. It is not production ready.
 >
-> **Related pages:** LocoNet throttles, slots, routing and global power are specified in [LocoNet and the Distributed Master](LocoNet-and-the-Distributed-Master). The boundary handoff hardware and its software are specified in the [Transition Zone Specification](Transition-Zone-Specification). Where they differ from this page, those pages are newer.
+> **Related pages:** the mesh protocol, routing, global power, short reporting and the fast clock are specified in [RocNet on the Mesh](RocNet-on-the-Mesh). LocoNet equipment connects through the [LocoNet Adapter](LocoNet-Adapter). FRED/Fredi support is deferred: [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master). The boundary handoff is specified in the [Transition Zone Specification](Transition-Zone-Specification). Where they differ from this page, those pages are newer.
 
 **Contents**
 
@@ -26,8 +26,9 @@ Hive-Rail lets every FREMO participant run their own module cluster as an indepe
 - Nodes discover each other over Zenoh and announce which ports connect to which neighbours.
 - When a neighbour fails or a short circuit occurs, adjacent nodes set their boundary signals to Stop.
 - A locomotive moves from one district to the next through a transition zone (chapter 5 and the [Transition Zone Specification](Transition-Zone-Specification)).
-- LocoNet throttles (FRED/Fredi) plugged into any module drive their loco wherever it is, through the distributed master ([LocoNet and the Distributed Master](LocoNet-and-the-Distributed-Master)). This is the primary use case.
-- Global power on/off is shared by all nodes, and short circuits are reported to all nodes.
+- Nodes speak RocNet over Zenoh ([RocNet on the Mesh](RocNet-on-the-Mesh)). DCC-EX, LocoNet centrals and Rocrail connect through edge adapters.
+- Global power on/off is shared by all nodes, short circuits are reported to all nodes, and the whole mesh shares one fast clock.
+- Later: LocoNet throttles (FRED/Fredi) plugged into any module drive their loco wherever it is ([FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master), deferred).
 
 ### 1.2 Design rules
 
@@ -63,12 +64,12 @@ flowchart TB
     Z["Zenoh mesh<br/>peer-to-peer, liveliness, QoS classes"]
     T["TopologyActor<br/>petgraph + liveliness<br/>bindings confirmed by both sides"]
     H["HandoffActor<br/>FSM per seam<br/>seam-master arbiter"]
-    L["LeaseActor<br/>throttle slots, dispatch<br/>routing table"]
+    L["LeaseActor<br/>district ownership, leases<br/>loco routing"]
     S["SafetyActor<br/>global power, shorts, heartbeats<br/>default = Stop"]
-    LN["LocoNetActor<br/>throttle bus master<br/>decoded CLI log"]
+    LN["AdapterActor<br/>RocNet UDP, LocoNet<br/>decoded CLI log"]
     HW["HardwareActor<br/>only writer to the command station<br/>emergency channel has priority"]
     CS["Command station + booster<br/>DCC-EX first, LocoNet centrals supported"]
-    TBUS["Throttle bus<br/>module LocoNet: FRED, Fredi,<br/>detectors, decoders"]
+    TBUS["Local equipment<br/>Rocrail, RocNet hardware,<br/>module LocoNet devices"]
     Z --- T & H & L & S
     TBUS <--> LN
     LN <--> L
@@ -85,13 +86,13 @@ flowchart TB
 | Role | Runs on | May do |
 | --- | --- | --- |
 | Cluster node | Orange Pi (Linux), or laptop with a command station | Everything in its own district: topology, safety, handoff, lease |
-| Throttle bus master | Same binary, with the module LocoNet plugged into the node | Act as the slot master for FRED/Fredi on behalf of the distributed master; route their commands |
+| Edge adapter | Same binary | Translate DCC-EX, LocoNet and local RocNet traffic to and from RocNet on the mesh. FRED/Fredi throttle bus master later |
 | Interactive box | ESP32 | Only accessory and animation events in allowed namespaces |
 | Observer | Laptop or tablet | Read only |
 
 ### 2.2 Protocol choice
 
-Zenoh is the only protocol in V1. Running Zenoh and LCC side by side means duplicate discovery and duplicate event models. Safety-critical neighbour links should run over Ethernet. Wi-Fi is meant for Priority 2 and 3 traffic and for ESP32 nodes. Whether an ESP32 speaks Zenoh directly (zenoh-pico) or goes through a gateway on the Pi still has to be validated (open question O6).
+Zenoh is the only transport between nodes in V1, and **RocNet is the message format on it** for everything RocNet defines: power, halt, locos, clock, sensors, outputs ([RocNet on the Mesh](RocNet-on-the-Mesh)). Hive-Rail's own coordination (the keys below) uses its own namespace. Running Zenoh and LCC side by side means duplicate discovery and duplicate event models. Safety-critical neighbour links should run over Ethernet. Wi-Fi is meant for Priority 2 and 3 traffic and for ESP32 nodes. Whether an ESP32 speaks Zenoh directly (zenoh-pico) or goes through a gateway on the Pi still has to be validated (open question O6).
 
 ### 2.3 Key expressions
 
@@ -108,7 +109,7 @@ The session is part of the key expression itself, so traffic from another meet n
 | `hive/{session}/loco/{address}/district` | District owner | Which node currently holds the loco | 1 |
 | `hive/{session}/node/{id}/health` | Every node | CPU, temperature, memory | 3 |
 
-LocoNet, throttle slot, power, fast clock and device keys are listed in [LocoNet and the Distributed Master §5.1](LocoNet-and-the-Distributed-Master#51-key-expressions).
+RocNet keys (`hive/{session}/rn/...`) for power, locos, clock, sensors and devices, and `hive/{session}/node/{id}/power` for short reporting, are listed in [RocNet on the Mesh §5](RocNet-on-the-Mesh#5-zenoh-keys-and-routing).
 
 ---
 
@@ -443,7 +444,7 @@ The lease holder publishes speed, direction and functions on `loco/{address}/cmd
 
 If the district owner receives no refresh for 2 s (starting value), it brings that loco to a controlled stop. This covers a dropped Wi-Fi throttle.
 
-**LocoNet throttles are exempt.** An unplugged FRED is normal walk-around operation, so a loco driven by a LocoNet throttle keeps running until an explicit command, an emergency stop or a fault. Its lease is the throttle slot of the distributed master ([LocoNet §7](LocoNet-and-the-Distributed-Master#7-throttle-slot-allocation-without-a-central-server)).
+**LocoNet throttles are exempt.** An unplugged FRED is normal walk-around operation, so a loco driven by a LocoNet throttle keeps running until an explicit command, an emergency stop or a fault. Its lease is the throttle slot of the distributed master ([FRED Throttles §7](FRED-Throttles-and-the-Distributed-Master#7-throttle-slot-allocation-without-a-central-server), deferred).
 
 ### 6.4 Lease rules
 
@@ -698,10 +699,11 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | 1. Core data | Profile parser, bindings and link status, `petgraph` topology | Unit tests pass; atomic config storage works |
 | 2. Simulator | Virtual hardware, power model, fault injection, invariants | Invariants run on every event |
 | 3. Mesh and safety | Zenoh integration, heartbeat, default-Stop signals, SafetyActor and HardwareActor | Short-circuit cascade test passes |
-| 4. LocoNet and distributed master | In this order: global power and short reporting; fast clock; clear CLI view with decoded LocoNet log; LocoNet over TCP and USB; throttle slots, dispatch and routing | Stage 1 software test with Rocrail passes ([LocoNet §10](LocoNet-and-the-Distributed-Master#10-test-setups)) |
+| 4. RocNet mesh | In this order: global power and short reporting; fast clock; clear CLI view with decoded RocNet log; RocNet UDP adapter for Rocrail; loco commands routed to the district owner | Stage 1 software test with Rocrail passes ([RocNet on the Mesh §12](RocNet-on-the-Mesh#12-test-setups)) |
 | 5. Handoff and lease | Transition zone FSM, arbiter, latching relay driver, lease rules | Exit criteria in 9.3 pass |
-| 6. Hardware drivers | DCC-EX driver, LocoNet central driver (Intellibox Basic first) | Stage 2 hardware test, then a real layout section |
+| 6. Hardware drivers | DCC-EX driver, LocoNet adapter (Intellibox Basic first) | Stage 2 hardware test, then a real layout section |
 | 7. Peripherals | OLED and rotary encoder UI, ESP32 button boxes, timetable displays | Not safety critical |
+| 8. FRED throttles (deferred) | Throttle bus master, throttle slots, dispatch, reconnecting FREDs | Walk-around test with real FREDs and Fredis |
 
 ### 9.5 Open questions
 
@@ -715,5 +717,5 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | O6 | Can an ESP32 speak Zenoh directly (zenoh-pico), or does it need a gateway? | Prototype in phase 6 |
 | O7 | Is an LCC bridge needed for existing LCC hardware? | Decide after the core has been proven |
 
-LocoNet questions (L1 to L11) are listed in [LocoNet §13](LocoNet-and-the-Distributed-Master#13-open-questions). Transition zone questions (T1 to T4) are listed in the [Transition Zone Specification §10](Transition-Zone-Specification#10-open-questions).
+RocNet questions are listed in [RocNet on the Mesh §14](RocNet-on-the-Mesh#14-open-questions), LocoNet adapter questions in [LocoNet Adapter §7](LocoNet-Adapter#7-open-questions), FRED questions in [FRED Throttles §13](FRED-Throttles-and-the-Distributed-Master#13-open-questions). Transition zone questions (T1 to T4) are listed in the [Transition Zone Specification §10](Transition-Zone-Specification#10-open-questions).
 

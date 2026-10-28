@@ -1,3 +1,5 @@
+> **Status:** RocNet is now the protocol Hive-Rail speaks on the mesh. The mesh design is in [RocNet on the Mesh](RocNet-on-the-Mesh). This page remains the reference for carrying RocNet from **local** RocNet transports (UDP, TCP, MQTT, serial) across the mesh. Its proposed `frame_hex` JSON envelope is replaced by binary RocNet frames with a Zenoh attachment.
+
 # RocNet Compatibility Matrix
 
 ## Goal
@@ -148,6 +150,18 @@ Payload:
 `destination_node` is mesh routing metadata, not a replacement for the RocNet recipient field. The receiving adapter delivers the original frame to the local RocNet endpoint. How Hive-Rail learns or changes the address-to-owner mapping is a separate distributed-ownership question.
 
 ## Questions to Resolve Before Coding
+
+Status after reading the official [RocNet protocol page](https://www.rocrail-wiki.net/doku.php?id=rocnet:rocnet-prot-en):
+
+| # | Answer |
+| --- | --- |
+| 1 | UDP and the mesh use the 8-bit binary frame. ASCII hex starts with `@`, two characters per byte. 7-bit serial sets bit 7 of the net ID as start marker and adds an optional XOR checksum |
+| 2 | Hive-Rail uses net ID 0 and a fixed RocNet ID per node from its profile ([RocNet on the Mesh §3](RocNet-on-the-Mesh#3-rocnet-frame)) |
+| 3 | Programming is groups 4 (mobile) and 5 (stationary, including command stations). They stay local to a node |
+| 4 | Still open per message type; acknowledgements use stationary action 10 |
+| 5 | The page describes RocNet as a binary open source protocol. Hive-Rail implements it from the public page and does not copy Rocrail's C header file |
+| 6 | Programming and host shutdown are not routed across the mesh by default |
+
 
 1. What exact byte stream is sent on the local RocNet link: ASCII hex or decoded bytes? What framing delimiter, length rule, and checksum apply?
 2. How are net ID, node IDs, source, destination, and broadcast address scoped across multiple RocNet networks? Must IDs be rewritten at a gateway?

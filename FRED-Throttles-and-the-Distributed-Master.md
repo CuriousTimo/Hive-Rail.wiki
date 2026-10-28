@@ -1,4 +1,8 @@
-> **Status:** design draft. This page defines how Hive-Rail serves LocoNet throttles across separately powered clusters. Protocol behaviour is based on the Digitrax *LocoNet Personal Use Edition 1.0* (PE, October 1997). The PE is copyrighted and licensed for personal use only, so it is not stored in this repository; this page only summarises the facts needed for interoperability. Items that the PE does not settle are listed in [Open questions](#13-open-questions).
+> **Status: deferred.** FRED and Fredi support is postponed until the RocNet mesh, global power, short reporting and the fast clock work. This page keeps the design so it can be added later on top of [RocNet on the Mesh](RocNet-on-the-Mesh) without changing it.
+>
+> **Superseded parts:** loco commands, power, clock and device routing now travel as RocNet frames (see [RocNet on the Mesh](RocNet-on-the-Mesh)); the Zenoh keys in §5.1 for those are replaced by the `rn/...` keys there. LocoNet framing and opcodes are in the [LocoNet Adapter](LocoNet-Adapter). What remains specific to this page: the throttle bus cabling rule, throttle slots, dispatch, purge and reconnecting a FRED.
+>
+> Protocol behaviour is based on the Digitrax *LocoNet Personal Use Edition 1.0* (PE), which is licensed for personal use only and not stored in this repository.
 
 **Contents**
 
@@ -552,85 +556,7 @@ flowchart LR
 
 ## 12. LocoNet message reference
 
-Summary of the PE message format, used by the `loconet` codec and to decode messages in the CLI log.
-
-### 12.1 Framing
-
-- The first byte is the **opcode** and is the only byte with bit 7 set.
-- Bits 6 and 5 of the opcode give the length: `00` = 2 bytes, `01` = 4 bytes, `10` = 6 bytes, `11` = the next byte is the byte count.
-- Bit 3 of the opcode set means a reply follows.
-- The last byte is the **checksum**: the XOR of all bytes including the checksum is `0xFF`.
-- `0x81` (busy) is a filler a master sends to hold the bus; receivers ignore it.
-
-```mermaid
-flowchart LR
-    OPC["Opcode<br/>bit 7 = 1"] --> LEN{"bits 6 and 5"}
-    LEN -->|00| L2["2 bytes"]
-    LEN -->|01| L4["4 bytes"]
-    LEN -->|10| L6["6 bytes"]
-    LEN -->|11| LN["count byte follows"]
-    L2 & L4 & L6 & LN --> CHK["XOR of all bytes = 0xFF"]
-```
-
-### 12.2 Opcodes
-
-| Opcode | Name | Arguments | Reply | Hive-Rail handling |
-| --- | --- | --- | --- | --- |
-| `0x81` | BUSY | none | none | Sent by the node while it waits for the mesh. Ignored on receive |
-| `0x82` | GPOFF | none | none | Layout-wide power off |
-| `0x83` | GPON | none | none | Layout-wide power on |
-| `0x85` | IDLE | none | none | Layout-wide emergency stop |
-| `0xA0` | LOCO_SPD | slot, speed | none | Route to the district owner |
-| `0xA1` | LOCO_DIRF | slot, direction and F0 to F4 | none | Route to the district owner |
-| `0xA2` | LOCO_SND | slot, F5 to F8 | none | Route to the district owner |
-| `0xB0` | SW_REQ | switch address, direction, on | `B4` only on failure | Local device, or remote by name |
-| `0xB1` | SW_REP | turnout feedback | none | Local device state |
-| `0xB2` | INPUT_REP | sensor address, level | none | Local sensor model |
-| `0xB4` | LONG_ACK | opcode answered, code | none | Sent by the node as master |
-| `0xB5` | SLOT_STAT1 | slot, status | none | Update the throttle slot |
-| `0xB6` | CONSIST_FUNC | slot, functions | none | Consists: not in V1 |
-| `0xB8` | UNLINK_SLOTS | two slots | `E7` | Consists: not in V1, answered with a fail `B4` |
-| `0xB9` | LINK_SLOTS | two slots | `E7` | Consists: not in V1, answered with a fail `B4` |
-| `0xBA` | MOVE_SLOTS | source, destination | `E7` or `B4` | Null move, dispatch put, dispatch get |
-| `0xBB` | RQ_SL_DATA | slot | `E7` | Answer from the distributed master |
-| `0xBC` | SW_STATE | switch address | `B4` | Local device state |
-| `0xBD` | SW_ACK | switch address, direction, on | `B4` | Local device, or remote by name |
-| `0xBF` | LOCO_ADR | address high, address low | `E7` or `B4` fail | Allocate or find a throttle slot |
-| `0xE5` | PEER_XFER | source, destination, 8 data bytes | none | Local only |
-| `0xE7` | SL_RD_DATA | 10 slot bytes | none | Sent by the node as master |
-| `0xED` | IMM_PACKET | raw DCC packet | `B4` | Local command station only |
-| `0xEF` | WR_SL_DATA | 10 slot bytes | `B4` | Throttle slot, slot 123 clock, slot 124 local programming |
-
-### 12.3 Slot data
-
-Slot read (`E7`) and slot write (`EF`) carry the same 10 data bytes:
-
-| Byte | Content |
-| --- | --- |
-| 0 | Slot number |
-| 1 | Status 1: consist bits 6 and 3, slot state bits 5 and 4, speed step mode bits 2 to 0 |
-| 2 | Loco address, low 7 bits |
-| 3 | Speed: 0 = stop, 1 = emergency stop, 2 to 127 = speed |
-| 4 | DIRF: bit 5 = forward, bit 4 = F0, bits 3 to 0 = F4 to F1 |
-| 5 | TRK: bit 0 = track power, bit 1 = not paused, bit 2 = LocoNet 1.1 master, bit 3 = programming track busy |
-| 6 | Status 2 |
-| 7 | Loco address, high 7 bits (0 = short address) |
-| 8 | SND: F5 to F8 |
-| 9, 10 | ID1, ID2: ID of the throttle or PC using the slot |
-
-Long acknowledge fail codes the node sends as master: no free slot for `LOCO_ADR` (`B4 3F 00`), illegal move (`B4 3A 00`), switch request failed (`B4 30 00`).
-
-### 12.4 CLI log format
-
-Every LocoNet message in the CLI log shows the bus, the raw bytes and a decoded line:
-
-```text
-[tbus] BF 00 0C 4C   LOCO_ADR   address 12
-[tbus] E7 0E 05 23 0C 00 20 07 00 00 00 00 00 ..   SL_RD_DATA slot 5 IDLE address 12 speed 0 fwd
-[tbus] BA 05 05 ..   MOVE_SLOTS null move slot 5 -> IN_USE
-[tbus] A0 05 28 ..   LOCO_SPD   slot 5 (address 12) speed 40 -> node-c
-[csl ] B2 21 50 ..   INPUT_REP  sensor 67 high
-```
+Moved to the [LocoNet Adapter §5](LocoNet-Adapter#5-loconet-message-reference).
 
 ## 13. Open questions
 

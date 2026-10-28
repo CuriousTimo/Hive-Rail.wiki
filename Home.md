@@ -1,32 +1,35 @@
 Welcome to the Hive-Rail wiki!
 
-Hive-Rail lets FREMO participants run their module clusters as independent power districts, each with its own command station and a small Hive-Rail node, and makes them work together as one layout with no central server. Operators keep using their LocoNet throttles: a FRED or Fredi plugged into any module drives its loco wherever it is.
+Hive-Rail lets FREMO participants run their module clusters as independent power districts, each with its own command station and a small Hive-Rail node, and makes them work together as one layout with no central server. The nodes speak **RocNet over Zenoh**; DCC-EX, LocoNet centrals and Rocrail connect through adapters.
 
 ```mermaid
 flowchart LR
     subgraph A["Cluster A"]
-        FA["FREDs, detectors"] --- NA["Hive-Rail node"] --- CA["DCC-EX"]
+        NA["Hive-Rail node"] --- CA["DCC-EX"]
     end
     subgraph B["Cluster B"]
-        FB["FREDs, detectors"] --- NB["Hive-Rail node"] --- CB["DCC-EX or<br/>LocoNet central"]
+        NB["Hive-Rail node"] --- CB["Intellibox<br/>LocoNet adapter"]
     end
     subgraph C["Cluster C"]
-        FC["FREDs, detectors"] --- NC["Hive-Rail node"] --- CC["DCC-EX"]
+        NC["Hive-Rail node"] --- CC["DCC-EX"]
+        RR["Rocrail"] ---|"RocNet UDP"| NC
     end
-    NA <-->|"Zenoh mesh"| NB <-->|"Zenoh mesh"| NC
+    NA <-->|"RocNet over Zenoh"| NB <-->|"RocNet over Zenoh"| NC
 ```
 
 ## Design documents
 
 - [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap
-- [LocoNet and the Distributed Master](LocoNet-and-the-Distributed-Master): the primary use case. Throttle bus, distributed slot master, routing, global power and shorts, fast clock, LocoNet message reference, test setups
-- [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay
-- [RocNet Compatibility Matrix](RocNet-Compatibility-Matrix)
+- [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, global power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
+- [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
+- [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay (after the simulator)
+- [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master): **deferred**. FRED/Fredi walk-around support with distributed throttle slots and dispatch
+- [RocNet Compatibility Matrix](RocNet-Compatibility-Matrix): carrying local RocNet transports across the mesh
 
 ## Current focus
 
 1. Global power on/off and short-circuit reporting across all nodes
 2. Fast clock shared by the mesh and shown on every node
-3. A clear CLI view with decoded LocoNet messages
+3. A clear CLI view with decoded RocNet and LocoNet messages
 
-First test setup: Hive-Rail on a MacBook and a Windows PC, with Rocrail on the Windows PC connected over LocoNet over TCP. Next: a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.
+First test setup: Hive-Rail on a MacBook and a Windows PC, with Rocrail on the Windows PC. Next: a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.
