@@ -1,0 +1,205 @@
+> **Status:** design draft. This page describes the **software side** of moving a train between two clusters with separate command stations. It refines profile I of [Architecture §5](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#5-booster-boundary-and-handoff-protocol). All timings are starting values.
+
+**Contents**
+
+1. [Catch and takeover](#1-catch-and-takeover)
+2. [Roles](#2-roles)
+3. [Layout of the transition zone](#3-layout-of-the-transition-zone)
+4. [Handshake](#4-handshake)
+5. [State machine](#5-state-machine)
+6. [Latching relay driver](#6-latching-relay-driver)
+7. [Crash recovery](#7-crash-recovery)
+8. [2-rail and 3-rail selection](#8-2-rail-and-3-rail-selection)
+9. [Profile fields](#9-profile-fields)
+10. [Open questions](#10-open-questions)
+
+---
+
+## 1. Catch and takeover
+
+The command stations of two clusters are not synchronised, so a train must never bridge track powered by both. Hive-Rail uses an asymmetric **catch and takeover**:
+
+- The **receiving** module hosts all switching hardware and controls the transition.
+- The **sending** module is unchanged. It only exports its track feed to the receiving module.
+- The first module of the receiving cluster is a **switched buffer block**. It is fed by the sending cluster while the train enters, and switched to the receiving cluster once the train is fully inside.
+- No distributed consensus is needed: the receiving node is the arbiter for its transition zone.
+
+## 2. Roles
+
+| Role | Node | Responsibility |
+| --- | --- | --- |
+| Source | Sending cluster (A) | Proposes the handoff, keeps driving the loco until the takeover, then drops it |
+| Destination and arbiter | Receiving cluster (B) | Configures the track, pre-loads the loco, watches the sensor, switches the relay, takes over the loco |
+
+## 3. Layout of the transition zone
+
+```mermaid
+flowchart LR
+    A["Main body A<br/>always fed by A"] ---|"module border"| SW["Switched buffer block<br/>first module of B<br/>fed by A or B"]
+    SW ---|"internal joint"| B["Main body B<br/>always fed by B"]
+    IR(["IR break-beam sensor<br/>at the entrance of the buffer block"]) -.-> SW
+    R{{"Dual-coil latching relay<br/>RESET: feed from A<br/>SET: feed from B"}} -.-> SW
+```
+
+- **Length rule:** a train must be shorter than the buffer block.
+- **Long trains:** several modules can be chained into one buffer block, for example 2 × 1200 mm. The software only needs the total length in the profile.
+
+## 4. Handshake
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Node A<br/>source
+    participant M as Zenoh mesh
+    participant B as Node B<br/>destination and arbiter
+    participant HW as B hardware<br/>relay, sensor, DCC-EX
+    A->>M: propose loco, speed, direction,<br/>functions, wheel standard
+    M->>B: propose
+    B->>HW: set 2-rail or 3-rail selection
+    B->>HW: acquire loco and pre-load<br/>speed, direction, functions
+    B->>HW: RESET pulse, block fed by A
+    B->>M: ready
+    M->>A: ready
+    Note over A: boundary signal may show proceed
+    Note over A,HW: train crosses the module border on A's feed
+    HW-->>B: IR beam broken, edge interrupt
+    B->>B: wait train_clearance_delay_ms
+    B->>HW: SET pulse, block fed by B
+    B->>M: takeover complete, district = B
+    M->>A: takeover complete
+    A->>A: purge loco from A's command station
+```
+
+B pulses RESET **before** sending `ready`, so `ready` always means the buffer block is fed by A.
+
+## 5. State machine
+
+The destination node runs one state machine per transition zone. It plugs into the seam state machine of [Architecture §5.2](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#52-handoff-state-machine-per-seam).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Configuring: propose received
+    Configuring --> Ready: selection set, loco pre-loaded,<br/>RESET pulsed, ready sent
+    Configuring --> Idle: buffer block occupied<br/>or wheel standard conflict, deny
+    Ready --> Clearing: IR beam broken
+    Ready --> Idle: no entry in t_enter, abort
+    Clearing --> Switched: clearance delay elapsed,<br/>SET pulsed
+    Switched --> Committed: takeover complete sent
+    Committed --> Idle: source purged the loco
+    Clearing --> Fault: neighbour lost or timeout
+    Switched --> Fault: neighbour lost or timeout
+    Fault --> Idle: operator clears at node B
+```
+
+The relay stays on B's feed after the train has passed. The next `propose` resets it to A, and only while the buffer block is empty.
+
+| Timer | Start value | Purpose |
+| --- | --- | --- |
+| `relay_pulse_ms` | 50 ms | Length of a SET or RESET pulse |
+| `train_clearance_delay_ms` | per zone | Time from the beam break until the train has cleared the module border |
+| `t_propose` | 200 ms | Time for `ready` |
+| `t_enter` | 10 s | From `ready` to the beam break |
+
+## 6. Latching relay driver
+
+The relay is a **dual-coil latching DPDT relay**. It holds its last position mechanically, so a node crash or power loss mid-transfer does not change the track feed.
+
+| Pin | Default | Pulse effect |
+| --- | --- | --- |
+| SET | GPIO 27 | Buffer block fed by B |
+| RESET | GPIO 22 | Buffer block fed by A |
+| IR sensor input | GPIO 17 | Falling edge when the beam is broken |
+
+Pins are configured in the profile; the GPIO numbers above are the reference wiring.
+
+Driver rules:
+
+1. **Never pulse both coils at once.** The hardware actor serialises all relay pulses.
+2. **Pins are inactive from the moment they are claimed.** No pulse can happen during start-up.
+3. **Pulses are timed, not busy-waited.** A 50 ms pulse does not block other work.
+4. **Pulses are idempotent.** Repeating a SET or RESET is harmless, so a failed pulse can be retried.
+5. **The relay position cannot be read back.** The node saves the last commanded position (SET or RESET) and the zone state with an atomic write ([Architecture §8.2](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#82-storage-and-power-fail-safety)) whenever it pulses.
+6. **GPIO access is portable.** The driver uses the Linux GPIO character device (`gpiocdev` crate) so it runs on both Orange Pi and Raspberry Pi. The beam break is read as a kernel edge event.
+
+```mermaid
+flowchart LR
+    HS["Handoff state machine"] -->|"set or reset"| HA["HardwareActor<br/>relay queue"]
+    HA --> P["Pulse 50 ms<br/>one coil at a time"]
+    P --> ST["Save last position<br/>atomic write"]
+    IR["IR edge event<br/>gpiocdev"] --> HS
+```
+
+## 7. Crash recovery
+
+The specification requires that a node starting after an ungraceful reboot sends a **RESET pulse** in its setup phase, so the buffer block is back on the passive feed from A before any layout operation resumes.
+
+```mermaid
+flowchart TD
+    S["Node starts"] --> I["Claim GPIO pins inactive"]
+    I --> L["Load saved relay position<br/>and zone state"]
+    L --> R["RESET pulse<br/>buffer block fed by A"]
+    R --> SIG["Boundary signals at Stop"]
+    SIG --> J["Join mesh, publish state"]
+    J --> OK["Zone Idle, ready for propose"]
+```
+
+Open question T1 asks whether this reset should depend on the saved state, so that a train taken over by B just before the crash is not put back on A's feed.
+
+## 8. 2-rail and 3-rail selection
+
+`propose` carries the loco's **wheel standard** (`2R` or `3R`). Node B sets the module's selection relay before it sends `ready`.
+
+**Interlocking rule:** a 2-rail train and a 3-rail train never occupy the same block at the same time. While the buffer block is occupied by a train of one standard, a proposal for the other standard is denied and its boundary signal stays at Stop.
+
+```mermaid
+flowchart TD
+    P["propose with wheel standard"] --> O{"Buffer block empty?"}
+    O -->|no| SAME{"Same standard as<br/>the train in the block?"}
+    SAME -->|no| DENY["deny, signal stays Stop"]
+    SAME -->|yes| WAIT["wait until the block is empty"]
+    O -->|yes| SET["set selection relay"] --> READY["continue handshake"]
+```
+
+The wheel standard is declared by the operator, like the loco identity at a seam ([Architecture §5.5](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#55-loco-identity-at-the-seam)).
+
+## 9. Profile fields
+
+A port with a transition zone describes the receiving side's hardware:
+
+```json
+{
+  "port_id": "A",
+  "label": "West Main",
+  "boundary": {
+    "sync": "independent",
+    "transition_zone": {
+      "buffer_length_mm": 1200,
+      "ir_sensor_gpio": 17,
+      "relay_set_gpio": 27,
+      "relay_reset_gpio": 22,
+      "relay_pulse_ms": 50,
+      "train_clearance_delay_ms": 1500,
+      "wheel_standards": ["2R", "3R"],
+      "selection_relay_gpio": 23
+    },
+    "signal": 21
+  }
+}
+```
+
+Validation rules:
+
+- SET, RESET, sensor and selection pins are all different.
+- `relay_pulse_ms` and `train_clearance_delay_ms` are greater than zero.
+- `selection_relay_gpio` is required when `wheel_standards` lists both standards.
+- Only the receiving side of a seam declares `transition_zone`.
+
+## 10. Open questions
+
+| # | Question | Notes |
+| --- | --- | --- |
+| T1 | Should the start-up RESET be unconditional? | If B crashes right after a takeover, an unconditional RESET puts a train already handed to B back on A's feed. Option: reset only when the saved state and the neighbour both say the block is empty; otherwise hold the relay, keep signals at Stop and wait for the operator |
+| T2 | How does a train travelling from B to A use the zone? | The handshake above covers A to B. The reverse direction needs its own sequence: SET while the block is empty, RESET once the train is fully inside |
+| T3 | How is `train_clearance_delay_ms` chosen? | It depends on speed and train length. It could be calculated from the pre-loaded speed and the buffer length |
+| T4 | IR sensor reliability under exhibition lighting | Bench test |

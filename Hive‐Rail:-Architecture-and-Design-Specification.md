@@ -1,4 +1,6 @@
 > **Status:** design draft. Every timing value in this document is a starting value to be measured, not a promise. The design must be proven in simulation and on a bench setup before it is used on a layout. It is not production ready.
+>
+> **Related pages:** LocoNet throttles, slots, routing and global power are specified in [LocoNet and the Distributed Master](LocoNet-and-the-Distributed-Master). The boundary handoff hardware and its software are specified in the [Transition Zone Specification](Transition-Zone-Specification). Where they differ from this page, those pages are newer.
 
 **Contents**
 
@@ -23,8 +25,9 @@ Hive-Rail lets every FREMO participant run their own module cluster as an indepe
 - Each node serves one power district (command station + booster) and its own sensors and turnouts.
 - Nodes discover each other over Zenoh and announce which ports connect to which neighbours.
 - When a neighbour fails or a short circuit occurs, adjacent nodes set their boundary signals to Stop.
-- A locomotive moves from one district to the next through a transfer block (chapter 5).
-- A controller (FRED/Fredi, ESP32 box or laptop) holds an exclusive lease per locomotive (chapter 6).
+- A locomotive moves from one district to the next through a transition zone (chapter 5 and the [Transition Zone Specification](Transition-Zone-Specification)).
+- LocoNet throttles (FRED/Fredi) plugged into any module drive their loco wherever it is, through the distributed master ([LocoNet and the Distributed Master](LocoNet-and-the-Distributed-Master)). This is the primary use case.
+- Global power on/off is shared by all nodes, and short circuits are reported to all nodes.
 
 ### 1.2 Design rules
 
@@ -60,11 +63,16 @@ flowchart TB
     Z["Zenoh mesh<br/>peer-to-peer, liveliness, QoS classes"]
     T["TopologyActor<br/>petgraph + liveliness<br/>bindings confirmed by both sides"]
     H["HandoffActor<br/>FSM per seam<br/>seam-master arbiter"]
-    L["LeaseActor<br/>loco lease with TTL<br/>dead-man timeout"]
-    S["SafetyActor<br/>shorts + heartbeats<br/>default = Stop"]
+    L["LeaseActor<br/>throttle slots, dispatch<br/>routing table"]
+    S["SafetyActor<br/>global power, shorts, heartbeats<br/>default = Stop"]
+    LN["LocoNetActor<br/>throttle bus master<br/>decoded CLI log"]
     HW["HardwareActor<br/>only writer to the command station<br/>emergency channel has priority"]
-    CS["Command station + booster<br/>DCC-EX first"]
+    CS["Command station + booster<br/>DCC-EX first, LocoNet centrals supported"]
+    TBUS["Throttle bus<br/>module LocoNet: FRED, Fredi,<br/>detectors, decoders"]
     Z --- T & H & L & S
+    TBUS <--> LN
+    LN <--> L
+    LN --> S
     T --> HW
     H --> HW
     L --> HW
@@ -77,7 +85,7 @@ flowchart TB
 | Role | Runs on | May do |
 | --- | --- | --- |
 | Cluster node | Orange Pi (Linux), or laptop with a command station | Everything in its own district: topology, safety, handoff, lease |
-| Controller proxy | Same binary, with a LocoNet port for FRED/Fredi | Request leases and send loco commands |
+| Throttle bus master | Same binary, with the module LocoNet plugged into the node | Act as the slot master for FRED/Fredi on behalf of the distributed master; route their commands |
 | Interactive box | ESP32 | Only accessory and animation events in allowed namespaces |
 | Observer | Laptop or tablet | Read only |
 
@@ -99,6 +107,8 @@ The session is part of the key expression itself, so traffic from another meet n
 | `hive/{session}/loco/{address}/cmd` | Lease holder | Speed, direction, functions | 2 |
 | `hive/{session}/loco/{address}/district` | District owner | Which node currently holds the loco | 1 |
 | `hive/{session}/node/{id}/health` | Every node | CPU, temperature, memory | 3 |
+
+LocoNet, throttle slot, power, fast clock and device keys are listed in [LocoNet and the Distributed Master §5.1](LocoNet-and-the-Distributed-Master#51-key-expressions).
 
 ---
 
@@ -331,10 +341,10 @@ Two independent boosters are not phase-locked. A locomotive that bridges a gap b
 **Profile I construction**
 
 - T is a short block between district A and district B, with its own occupancy sensor.
-- A changeover relay feeds T from A or B, with a **neutral off position**. The relay is wired so that the de-energised state is neutral.
-- The node that owns the relay is the **seam master** (the side whose port has `transfer_block: true`). The seam master is also the **arbiter** for that seam, so no distributed consensus is needed.
-- T is longer than the longest pickup span plus a margin. Reversing inside T is a fault (F5).
-- The relay switches break-before-make. The dwell time in neutral is configurable.
+- T is the first module of the **receiving** cluster, used as a switched buffer block ([Transition Zone Specification](Transition-Zone-Specification)).
+- A **dual-coil latching relay** feeds T from A (RESET) or B (SET). It holds its last position mechanically, so a node crash does not change the feed.
+- The receiving node owns the relay and the entry sensor, and is the **arbiter** for that seam, so no distributed consensus is needed.
+- T is longer than the longest train. Reversing inside T is a fault (F5).
 
 **Principle for every crossing:** T is powered by the *source* district while the loco enters, switched to the *destination* district while the loco is fully inside T, and the loco leaves into the destination district. At no moment does the loco bridge two different boosters.
 
@@ -432,6 +442,8 @@ When an operator puts a loco on the layout, the node that serves that track regi
 The lease holder publishes speed, direction and functions on `loco/{address}/cmd` at least twice per second (latest-value, Priority 2). The district owner applies them to its driver. The decoder state is never read back, so the mesh messages are the single source of truth.
 
 If the district owner receives no refresh for 2 s (starting value), it brings that loco to a controlled stop. This covers a dropped Wi-Fi throttle.
+
+**LocoNet throttles are exempt.** An unplugged FRED is normal walk-around operation, so a loco driven by a LocoNet throttle keeps running until an explicit command, an emergency stop or a fault. Its lease is the throttle slot of the distributed master ([LocoNet §7](LocoNet-and-the-Distributed-Master#7-throttle-slot-allocation-without-a-central-server)).
 
 ### 6.4 Lease rules
 
@@ -682,13 +694,14 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 
 | Phase | Content | Gate to the next phase |
 | --- | --- | --- |
-| 0. Bench spike | Record real DCC-EX trip output. Bench-test a transfer block with a relay and real decoders. Measure Zenoh liveliness and heartbeat timing on Ethernet and Wi-Fi | O1, O2 and O3 answered and written into this document |
+| 0. Bench spike | Record real DCC-EX trip output. Bench-test the transition zone with real decoders. Measure Zenoh liveliness and heartbeat timing on Ethernet and Wi-Fi | O1, O2 and O3 answered and written into this document |
 | 1. Core data | Profile parser, bindings and link status, `petgraph` topology | Unit tests pass; atomic config storage works |
 | 2. Simulator | Virtual hardware, power model, fault injection, invariants | Invariants run on every event |
 | 3. Mesh and safety | Zenoh integration, heartbeat, default-Stop signals, SafetyActor and HardwareActor | Short-circuit cascade test passes |
-| 4. Handoff and lease | Seam FSM, arbiter, lease rules, dead-man timeout | Exit criteria in 9.3 pass |
-| 5. Hardware drivers | DCC-EX driver first, LocoNet proxy for FRED/Fredi | Tests on a real layout section |
-| 6. Peripherals | OLED and rotary encoder UI, ESP32 button boxes, timetable displays | Not safety critical |
+| 4. LocoNet and distributed master | In this order: global power and short reporting; fast clock; clear CLI view with decoded LocoNet log; LocoNet over TCP and USB; throttle slots, dispatch and routing | Stage 1 software test with Rocrail passes ([LocoNet §10](LocoNet-and-the-Distributed-Master#10-test-setups)) |
+| 5. Handoff and lease | Transition zone FSM, arbiter, latching relay driver, lease rules | Exit criteria in 9.3 pass |
+| 6. Hardware drivers | DCC-EX driver, LocoNet central driver (Intellibox Basic first) | Stage 2 hardware test, then a real layout section |
+| 7. Peripherals | OLED and rotary encoder UI, ESP32 button boxes, timetable displays | Not safety critical |
 
 ### 9.5 Open questions
 
@@ -701,4 +714,6 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | O5 | Does the boundary design comply with the electrical conventions of FREMO for module transitions? | Ask the FREMO technical contacts |
 | O6 | Can an ESP32 speak Zenoh directly (zenoh-pico), or does it need a gateway? | Prototype in phase 6 |
 | O7 | Is an LCC bridge needed for existing LCC hardware? | Decide after the core has been proven |
+
+LocoNet questions (L1 to L11) are listed in [LocoNet §13](LocoNet-and-the-Distributed-Master#13-open-questions). Transition zone questions (T1 to T4) are listed in the [Transition Zone Specification §10](Transition-Zone-Specification#10-open-questions).
 
