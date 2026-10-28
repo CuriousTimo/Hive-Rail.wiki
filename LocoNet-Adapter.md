@@ -31,8 +31,9 @@ flowchart LR
 
 | LocoNet | Direction | RocNet on the mesh |
 | --- | --- | --- |
-| `OPC_GPON` / `OPC_GPOFF` | both | Group 1 track power on / off on `rn/cs/all` |
-| `OPC_IDLE` | both | Group 1 halt on `rn/cs/all` |
+| `OPC_GPON` / `OPC_GPOFF` | both | Track power on / off for this node's district only; the result goes out as a status event on `rn/cs/node/{id}` |
+| `OPC_IDLE` | LocoNet to node | Emergency stop for this node's district only |
+| `OPC_IDLE` | mesh to LocoNet | Sent to local clients for a district stop and for the global emergency stop (halt on `rn/cs/all`) |
 | `TRK` power bit, unrequested power off | LocoNet to mesh | Status event on `rn/cs/node/{id}`, `node/{id}/power = Short` |
 | Slot 123 fast clock | both | Group 7 clock `sync` on `rn/ck` |
 | `OPC_LOCO_SPD`, `OPC_LOCO_DIRF`, `OPC_LOCO_SND` from the central's own throttles | LocoNet to mesh | Group 1 velocity / function on `rn/loco/{address}`, with the address from the central's slot |

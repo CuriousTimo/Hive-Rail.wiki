@@ -1,3 +1,5 @@
+> **Note:** §6.6 below still describes layout-wide power. That is superseded: power is per district ([RocNet on the Mesh §6](RocNet-on-the-Mesh#6-district-power-emergency-stop-and-short-circuits), decision R10).
+
 > **Status: deferred.** FRED and Fredi support is postponed until the RocNet mesh, global power, short reporting and the fast clock work. This page keeps the design so it can be added later on top of [RocNet on the Mesh](RocNet-on-the-Mesh) without changing it.
 >
 > **Superseded parts:** loco commands, power, clock and device routing now travel as RocNet frames (see [RocNet on the Mesh](RocNet-on-the-Mesh)); the Zenoh keys in §5.1 for those are replaced by the `rn/...` keys there. LocoNet framing and opcodes are in the [LocoNet Adapter](LocoNet-Adapter). What remains specific to this page: the throttle bus cabling rule, throttle slots, dispatch, purge and reconnecting a FRED.

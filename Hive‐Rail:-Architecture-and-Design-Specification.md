@@ -1,6 +1,6 @@
 > **Status:** design draft. Every timing value in this document is a starting value to be measured, not a promise. The design must be proven in simulation and on a bench setup before it is used on a layout. It is not production ready.
 >
-> **Related pages:** the mesh protocol, routing, global power, short reporting and the fast clock are specified in [RocNet on the Mesh](RocNet-on-the-Mesh). LocoNet equipment connects through the [LocoNet Adapter](LocoNet-Adapter). FRED/Fredi support is deferred: [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master). The boundary handoff is specified in the [Transition Zone Specification](Transition-Zone-Specification). Where they differ from this page, those pages are newer.
+> **Related pages:** the mesh protocol, routing, district power, short reporting and the fast clock are specified in [RocNet on the Mesh](RocNet-on-the-Mesh). LocoNet equipment connects through the [LocoNet Adapter](LocoNet-Adapter). FRED/Fredi support is deferred: [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master). The boundary handoff is specified in the [Transition Zone Specification](Transition-Zone-Specification). Where they differ from this page, those pages are newer.
 
 **Contents**
 
@@ -27,7 +27,7 @@ Hive-Rail lets every FREMO participant run their own module cluster as an indepe
 - When a neighbour fails or a short circuit occurs, adjacent nodes set their boundary signals to Stop.
 - A locomotive moves from one district to the next through a transition zone (chapter 5 and the [Transition Zone Specification](Transition-Zone-Specification)).
 - Nodes speak RocNet over Zenoh ([RocNet on the Mesh](RocNet-on-the-Mesh)). DCC-EX, LocoNet centrals and Rocrail connect through edge adapters.
-- Global power on/off is shared by all nodes, short circuits are reported to all nodes, and the whole mesh shares one fast clock.
+- Each district switches its own power, and a short or power-off in one district never takes the rest of the layout down. Every district's power and short circuits are reported to all nodes, and the whole mesh shares one fast clock.
 - Later: LocoNet throttles (FRED/Fredi) plugged into any module drive their loco wherever it is ([FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master), deferred).
 
 ### 1.2 Design rules
@@ -65,7 +65,7 @@ flowchart TB
     T["TopologyActor<br/>petgraph + liveliness<br/>bindings confirmed by both sides"]
     H["HandoffActor<br/>FSM per seam<br/>seam-master arbiter"]
     L["LeaseActor<br/>district ownership, leases<br/>loco routing"]
-    S["SafetyActor<br/>global power, shorts, heartbeats<br/>default = Stop"]
+    S["SafetyActor<br/>district power, shorts, heartbeats<br/>default = Stop"]
     LN["AdapterActor<br/>RocNet UDP, LocoNet<br/>decoded CLI log"]
     HW["HardwareActor<br/>only writer to the command station<br/>emergency channel has priority"]
     CS["Command station + booster<br/>DCC-EX first, LocoNet centrals supported"]
@@ -699,7 +699,7 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | 1. Core data | Profile parser, bindings and link status, `petgraph` topology | Unit tests pass; atomic config storage works |
 | 2. Simulator | Virtual hardware, power model, fault injection, invariants | Invariants run on every event |
 | 3. Mesh and safety | Zenoh integration, heartbeat, default-Stop signals, SafetyActor and HardwareActor | Short-circuit cascade test passes |
-| 4. RocNet mesh | In this order: global power and short reporting; fast clock; clear CLI view with decoded RocNet log; RocNet UDP adapter for Rocrail; loco commands routed to the district owner | Stage 1 software test with Rocrail passes ([RocNet on the Mesh §12](RocNet-on-the-Mesh#12-test-setups)) |
+| 4. RocNet mesh | In this order: district power and short reporting; fast clock; clear CLI view with decoded RocNet log; RocNet UDP adapter for Rocrail; loco commands routed to the district owner | Stage 1 software test with Rocrail passes ([RocNet on the Mesh §12](RocNet-on-the-Mesh#12-test-setups)) |
 | 5. Handoff and lease | Transition zone FSM, arbiter, latching relay driver, lease rules | Exit criteria in 9.3 pass |
 | 6. Hardware drivers | DCC-EX driver, LocoNet adapter (Intellibox Basic first) | Stage 2 hardware test, then a real layout section |
 | 7. Peripherals | OLED and rotary encoder UI, ESP32 button boxes, timetable displays | Not safety critical |

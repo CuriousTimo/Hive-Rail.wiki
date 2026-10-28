@@ -7,7 +7,7 @@
 3. [RocNet frame](#3-rocnet-frame)
 4. [RocNet groups used on the mesh](#4-rocnet-groups-used-on-the-mesh)
 5. [Zenoh keys and routing](#5-zenoh-keys-and-routing)
-6. [Global power, emergency stop and short circuits](#6-global-power-emergency-stop-and-short-circuits)
+6. [District power, emergency stop and short circuits](#6-district-power-emergency-stop-and-short-circuits)
 7. [Fast clock](#7-fast-clock)
 8. [Loco commands](#8-loco-commands)
 9. [Points, outputs, sensors and module actions](#9-points-outputs-sensors-and-module-actions)
@@ -125,7 +125,7 @@ The key says who needs the frame, so each node subscribes only to what applies t
 
 | Key | Content | Subscribed by |
 | --- | --- | --- |
-| `hive/{session}/rn/cs/all` | Group 1 requests for every node: track power, halt, query | Every node |
+| `hive/{session}/rn/cs/all` | Group 1 halt for the **global emergency stop** only. Track power on/off on this key is ignored: power is per district (6) | Every node |
 | `hive/{session}/rn/cs/node/{id}` | Group 1 status events and replies from that node's command station | Every node (dashboard) |
 | `hive/{session}/rn/loco/{address}` | Group 1 velocity and function for one loco | The district owner, and the destination during a handoff |
 | `hive/{session}/rn/loco/{address}/event` | Velocity and function events: state actually applied | Nodes with a throttle or Rocrail on that loco |
@@ -140,7 +140,8 @@ Hive-Rail coordination keys stay as listed in [Architecture §2.3](Hive%E2%80%90
 ```mermaid
 flowchart TD
     IN["RocNet frame from a local adapter"] --> G{"Group and action"}
-    G -->|"1: track power, halt"| ALL["Publish rn/cs/all<br/>every node applies it"]
+    G -->|"1: track power, halt"| PWR["Apply to this district only<br/>publish status on rn/cs/node/id"]
+    G -->|"1: global emergency stop"| ALL["Publish halt on rn/cs/all<br/>every district halts"]
     G -->|"1: velocity, function"| OWN{"Loco in this<br/>node's district?"}
     OWN -->|yes| LOC["Apply to local command station"]
     OWN -->|no| LOCO["Publish rn/loco/address<br/>district owner applies it"]
@@ -152,14 +153,18 @@ flowchart TD
     G -->|"4, 5: programming"| PRG["Local only"]
 ```
 
-## 6. Global power, emergency stop and short circuits
+## 6. District power, emergency stop and short circuits
 
 **First feature to implement.**
 
-- **Requested power** is a RocNet group 1 request on `rn/cs/all`: track power on (action 2, data 1), off (action 2, data 0) or halt (action 3). Any node, Rocrail or a LocoNet central can send it. Every node applies it to its own command station.
+**Every district has its own power.** A large layout with ten command stations keeps running when one district is switched off, halted or shorted. Taking the whole layout down, the classic FREMO way with one central command station, is exactly what Hive-Rail is meant to improve on. There is no layout-wide power on or off; the only layout-wide action is the explicit global emergency stop below.
+
+- **Requested power** is a RocNet group 1 request to one node: track power on (action 2, data 1), off (action 2, data 0) or halt (action 3). It comes from the node's own dashboard, from Rocrail or a LocoNet central connected to that node (GPON, GPOFF, IDLE), or later from Rocrail over RocNet addressed to that node's RocNet ID. It switches only that node's command station and is never forwarded to other nodes.
+- **Global emergency stop** is the one exception: an operator's explicit emergency stop for every district, sent as a group 1 halt on `rn/cs/all`. Each node puts its district in emergency stop (DCC idle: trains stop, track power stays on) and echoes `OPC_IDLE` to its LocoNet clients. Every district then **resumes on its own** with its own power on. Power off is never global. In the dashboard it is `E`; a normal `h` or a LocoNet `OPC_IDLE` from Rocrail stops only the local district.
 - **Actual power** of each district is reported as a group 1 status event on `rn/cs/node/{id}` (bit 0 power, bit 1 idle).
+- **Every node sees every district:** the status events and heartbeats show each district's power in every node's neighbour table, so operators and Rocrail know where trains can run.
 - **Short circuits:** RocNet has no short-circuit message, so the reason travels in Hive-Rail's own key `hive/{session}/node/{id}/power` with state `Short`, and in the heartbeat. Rocrail still sees "power off" for that district through the status event.
-- **A short trips only the affected district**, as boosters do today. The neighbours set their boundary signals to Stop. Switching the whole layout off on a short is an optional setting, off by default.
+- **A short trips only the affected district**, as boosters do today. The neighbours set their boundary signals to Stop, so no train enters the dead district, and keep running.
 
 | State | RocNet status event | Hive-Rail node power |
 | --- | --- | --- |
@@ -177,12 +182,14 @@ sequenceDiagram
     participant M as Mesh
     participant NM as Node mac
     participant CS as DCC-EX on mac
-    RR->>NW: RocNet: track power off
-    NW->>M: rn/cs/all, track power 0
-    M->>NM: track power 0
-    NM->>CS: <0>
-    NM->>M: rn/cs/node/mac, status event power 0
-    NM->>M: node/mac/power = Off
+    RR->>NW: track power off
+    NW->>M: rn/cs/node/windows, status event power 0
+    M->>NM: windows district Off, mac keeps running
+    Note over NW,NM: global emergency stop pressed on windows
+    NW->>M: rn/cs/all, halt
+    M->>NM: halt
+    NM->>CS: emergency stop all locos
+    NM->>M: rn/cs/node/mac, status event power 1, idle 1
     Note over NM,CS: later, a short on mac
     CS-->>NM: power lost, not requested
     NM->>M: rn/cs/node/mac, status event power 0
@@ -267,7 +274,7 @@ Loco commands use command station velocity (action 6) and function (action 7), w
 
 ```text
 ┌ HIVE-RAIL ─ node mac (RocNet 101) ─ session bench ──── fast clock 06:42 ÷4 ┐
-│ LAYOUT POWER  ON  (track power on from Rocrail via windows, 10:02:13)        │
+│ DISTRICT ON   LAST REQUEST  ON (power on from mac LocoNet, 10:02:13)          │
 ├ Nodes ───────────────────────────────────────────────────────────────────────┤
 │ Node      Heartbeat   Power   Command station   Locos   Last event           │
 │ mac       local       ON      DCC-EX (sim)      2       -                    │
@@ -276,12 +283,12 @@ Loco commands use command station velocity (action 6) and function (action 7), w
 │ 10:04:51 windows  SHORT  district power lost without request                 │
 │ 10:02:13 windows  POWER  track power on (Rocrail)                            │
 ├ RocNet ──────────────────────────────────────────────────────────────────────┤
-│ [mesh] 00 00 00 00 01 01 02 01 01   cs  track power  request  on             │
+│ [ln  ] 83 7C                        GPON  power on (Rocrail)                 │
 │ [mesh] 00 00 00 00 65 01 21 01 01   cs  query        event    status: power  │
 └ q quit  Tab switch pane  Up/Down scroll  End follow ────────────────────────┘
 ```
 
-- **Header:** node and its RocNet ID, session, fast clock, layout power and who set it.
+- **Header:** node and its RocNet ID, session, fast clock, this district's power and the last power request with who sent it.
 - **Nodes:** one row per node with its power state. `SHORT` and `Unknown` in red.
 - **Events:** human-readable events only: power, shorts, nodes joining and leaving, conflicts.
 - **RocNet / LocoNet:** raw bytes with a decoded line, tagged with where they came from (`mesh`, `udp`, `loconet`, `dccex`). `--plain` prints the same lines as a log.
@@ -305,7 +312,7 @@ flowchart LR
 
 Built in this order:
 
-1. **Global power and short reporting:** Rocrail switches track power on and off on both nodes; a simulated short on one node shows as `SHORT` on both dashboards and as power off in Rocrail.
+1. **District power and short reporting:** Rocrail switches track power on and off for the district of the node it is connected to, and the other node shows the change without switching; a simulated short on one node shows as `SHORT` on both dashboards and as power off in Rocrail.
 2. **Fast clock:** Rocrail's clock appears in both dashboard headers.
 3. **Clear CLI view:** decoded RocNet log, event pane, `--plain` output.
 4. **Loco commands:** Rocrail drives a loco whose district is on the MacBook.
@@ -326,6 +333,7 @@ A LocoNet USB interface connects an Intellibox Basic and IntelliSwitch to one no
 | R3 | Zenoh keys route each frame only to the nodes it applies to |
 | R4 | Every node has a fixed RocNet ID from its profile; Hive-Rail never depends on ID assignment by Rocrail |
 | R5 | A short trips only its own district and is reported to every node |
+| R10 | Power is per district: on, off and emergency stop switch only the district of the node that receives them, so the other districts keep running. The only layout-wide action is the explicit global emergency stop (halt on `rn/cs/all`); each district resumes on its own |
 | R6 | Programming (groups 4 and 5) and host shutdown (group 0) never cross the mesh by default |
 | R7 | Only one node per LAN segment bridges RocNet UDP |
 | R8 | DCC-EX is the primary local command station; LocoNet centrals connect through the LocoNet adapter |

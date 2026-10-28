@@ -20,7 +20,7 @@ flowchart LR
 ## Design documents
 
 - [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap
-- [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, global power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
+- [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, district power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
 - [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay (after the simulator)
 - [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master): **deferred**. FRED/Fredi walk-around support with distributed throttle slots and dispatch
@@ -28,7 +28,7 @@ flowchart LR
 
 ## Current focus
 
-1. Global power on/off and short-circuit reporting across all nodes
+1. Power on/off per district, with every district's power and short circuits shown on all nodes
 2. Fast clock shared by the mesh and shown on every node
 3. A clear CLI view with decoded RocNet and LocoNet messages
 
