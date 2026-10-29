@@ -28,16 +28,20 @@ flowchart LR
 ## 2. Connection
 
 ```sh
-hive-rail --mode node --session bench --id mac --dccex /dev/cu.usbserial-0001   # macOS
-hive-rail --mode node --session bench --id pi --dccex /dev/ttyUSB0              # Linux
-hive-rail.exe --mode node --session bench --id win --dccex COM3                 # Windows
-hive-rail --mode node --session bench --id mac --dccex 192.168.4.1:2560         # WiFi
+hive-rail --mode node --session bench --id mac --rocnet-address 101 --dccex /dev/cu.usbserial-0001   # macOS
+hive-rail --mode node --session bench --id pi --rocnet-address 105 --dccex /dev/ttyUSB0              # Linux
+hive-rail.exe --mode node --session bench --id win --rocnet-address 102 --dccex COM3                 # Windows
+hive-rail --mode node --session bench --id mac --rocnet-address 101 --dccex 192.168.4.1:2560         # WiFi
 ```
+
+Give every node its own `--rocnet-address`; the default (100) is only safe for a single node.
 
 - A target with a colon is TCP; anything else is a serial port at 115200 baud, 8N1.
 - **Opening the serial port resets an ESP32** (and most Arduinos). DCC-EX boots with track power off and reports `<p0>`; the node then shows the district as `OFF`.
 - After connecting, the node sends `<s>` to read the version and power state.
 - The driver reconnects every 2 s. While DCC-EX is unreachable the district is `UNKNOWN` (RocNet status: power off), and every node shows it.
+- The version from `<s>` is logged and shown in the dashboard footer (`Command station: DCC-EX V-5.6.6 / ESP32 / … on /dev/…`).
+- **Without a motor shield** DCC-EX has no tracks: `<1>` and `<0>` change nothing, so it sends no `<p1>`/`<p0>` and its display keeps `PWR Off`. The node then shows the requested state. A motor shield type in DCC-EX's `config.h` gives it tracks to switch, even with no shield attached.
 - An ESP32 also runs its own WiFi access point (`DCCEX_xxxxxx`, `192.168.4.1`) with a command server on port 2560.
 
 ## 3. Commands and replies
