@@ -1,4 +1,4 @@
-> **Status:** first driver implemented (2026-10-29) and tested against DCC-EX v5.6.6 on an ESP32 with an OLED and **no motor shield**. Protocol facts come from the public [DCC-EX command reference](https://dcc-ex.com/reference/software/command-summary-consolidated.html) and the [EX-CommandStation source](https://github.com/DCC-EX/CommandStation-EX) (GPLv3). Hive-Rail implements the text protocol and copies no DCC-EX code.
+> **Status:** driver implemented (2026-10-29) and tested against DCC-EX v5.6.6, first on an ESP32 with an OLED and **no motor shield**, then on the 2021 board with the [node board](Hive-Rail-Node-Board) definition (tracks `A MAIN`, `B PROG`, no current sense) on USB power, including its stop and go buttons. Protocol facts come from the public [DCC-EX command reference](https://dcc-ex.com/reference/software/command-summary-consolidated.html) and the [EX-CommandStation source](https://github.com/DCC-EX/CommandStation-EX) (GPLv3). Hive-Rail implements the text protocol and copies no DCC-EX code.
 
 **Contents**
 

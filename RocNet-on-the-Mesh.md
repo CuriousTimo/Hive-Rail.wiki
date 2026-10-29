@@ -26,7 +26,8 @@
 | Dashboard and decoded RocNet/LocoNet log (11) | Partly done |
 | LocoNet over TCP (text and binary clients), slot master for the district, locos per node in the dashboard | Done, see [LocoNet Adapter](LocoNet-Adapter). Rocrail's slot server must be off |
 | Four-module dual-track simulation with power and short faults | Done: `scripts/simulate-dual-track.sh` |
-| DCC-EX driver: power, emergency stop, shorts, fast clock | Done, tested on an ESP32 without motor shield, see [DCC-EX Adapter](DCC-EX-Adapter) |
+| DCC-EX driver: power on MAIN, emergency stop, overload as short, fast clock, unrequested power changes to LocoNet | Done, tested on the 2021 board with DCC-EX 5.6.6, see [DCC-EX Adapter](DCC-EX-Adapter) |
+| [Node board](Hive-Rail-Node-Board) firmware: DCC-EX add-on, buttons, power LED | Step 1 done; LocoNet buffer next |
 | RocNet UDP adapter, loco commands, points and sensors | Not started |
 
 ---
