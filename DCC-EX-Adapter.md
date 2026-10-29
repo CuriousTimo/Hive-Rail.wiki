@@ -55,6 +55,21 @@ Give every node its own `--rocnet-address`; the default (100) is only safe for a
 
 DCC-EX broadcasts `<p…>` on every power change, also when a WiThrottle or another client switched it. The node follows the overall `<p0>`/`<p1>`; a `<p1>` during an emergency stop does not end the stop.
 
+Read-only information (tested on the ESP32 without motor shield, where every list is empty):
+
+| Command | Reply | Meaning |
+| --- | --- | --- |
+| `<JI>` | `<jI mA mA …>` | Current per track in mA; `-1` = that track is in overload |
+| `<JG>` | `<jG mA mA …>` | Trip limit per track in mA |
+| `<=>` | `<= A MAIN>` per track | Track modes; no reply without tracks |
+| `<#>` | `<# 120>` | Number of loco slots |
+| `<JR>`, `<JT>`, `<JA>` | `<jR …>`, `<jT …>`, `<jA …>` | Roster, turnouts, routes and automations |
+| `<Q>` | `<Q id state>` per sensor | Sensor states; DCC-EX also sends `<Q id>`/`<q id>` when a sensor changes |
+
+DCC-EX has **no voltage or temperature reading**; it only measures current.
+
+> **Never send `<c>`.** The legacy JMRI current command crashed DCC-EX v5.6.6 on an ESP32 without motor shield (`Guru Meditation Error`, reboot): it reads track A without checking that it exists. Use `<JI>`.
+
 Other frames:
 
 - `<* … *>` diagnostics may span several lines and contain `>`; only `*>` ends them.
@@ -125,7 +140,7 @@ Recorded on 2026-10-29 from DCC-EX v5.6.6 (`G-master-202609231425Z`) on an ESP32
 ## 7. Not yet implemented
 
 - Loco speed and functions (`<t>`, `<F>`), accessories (`<a>`), loco forget (`<->`): roadmap 4.6.
-- Current readings (`<JI>`) for the dashboard.
+- Current readings (`<JI>`, `<JG>`) once a second for the dashboard, for example `A MAIN 450/2000 mA`.
 - Track manager configuration (`<=>`); the node uses DCC-EX's own configuration.
 - Programming track: always local, never on the mesh.
 
