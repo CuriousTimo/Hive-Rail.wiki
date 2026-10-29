@@ -315,7 +315,7 @@ Loco commands use command station velocity (action 6) and function (action 7), w
 - **Header:** node and its RocNet ID, session, fast clock, this district's power and the last power request with who sent it.
 - **Nodes:** one row per node with its power state. `SHORT` and `Unknown` in red.
 - **Events:** human-readable events only: power, shorts, nodes joining and leaving, conflicts.
-- **RocNet / LocoNet:** raw bytes with a decoded line, tagged with where they came from (`mesh`, `udp`, `loconet`, `dccex`). `--plain` prints the same lines as a log.
+- **RocNet / LocoNet:** raw bytes with a decoded line, tagged with where they came from (`[mesh]`, `[udp ]`, `[ln  ]`, `[DCC-EX]`). `--plain` prints the same lines as a log.
 
 ## 12. Test setups
 
