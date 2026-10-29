@@ -21,6 +21,7 @@ flowchart LR
 
 - [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap
 - [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, district power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
+- [Hive-Rail Node Board](Hive-Rail-Node-Board): **concept** for a cheap all-in-one ESP32 board per module: DCC-EX, LocoNet-B and LocoNet-T, relays, buttons and LEDs, with Hive-Rail on a Pi or PC
 - [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
 - [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay (after the simulator)
