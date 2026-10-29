@@ -86,6 +86,8 @@ flowchart LR
 - Hive-Rail treats the board's LocoNet like any other LocoNet bus: slot master, power, fast clock and translation to RocNet stay in Hive-Rail. The LbServer client shares its code with the LocoBuffer serial adapter (roadmap 6.2).
 - **Fallback if only one serial link is available:** tunnel LocoNet through DCC-EX's command hook (`myFilter`) as `<U …>`/`<u …>` frames. Not planned unless the PCB ends up with one USB port and no network.
 
+**FRED throttles:** the board's LocoNet is driven only by the buffer, so Hive-Rail is the only slot master on it. That removes the slot master conflict of the [FRED design](FRED-Throttles-and-the-Distributed-Master#14-the-node-board-solution-and-the-mesh-wide-slot-table), and a FRED keeps its slot when it is plugged in on another module.
+
 ## 5. Stop and go buttons
 
 - **Stop (red, IO15):** district power off **directly on the board**, so it works even when Hive-Rail or the link is down.
@@ -198,3 +200,4 @@ IO34 and IO35 are input-only on the ESP32, so the W5500 reset on IO34 cannot be 
 | NB-Q6 | How is the module identity (name, district, RocNet ID) set without a laptop at a meeting? | Web page or OLED and buttons |
 | NB-Q7 | Second USB-serial chip for LocoNet, or LocoNet over the network only? Heartbeat and LED message format | Decide with the PCB design |
 | NB-Q8 | DCC-EX with an add-on, or own Rust firmware for the board? | Prototype with DCC-EX first, then decide (8) |
+| NB-Q9 | Does a FRED on the board's LocoNet-T get slot replies fast enough through the buffer and the network? | Measure with a real FRED (README roadmap 8.5) |
