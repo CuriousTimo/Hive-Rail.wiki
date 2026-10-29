@@ -1,4 +1,4 @@
-> **Status:** concept (2026-10-29). Nothing on this page is built yet except the DCC-EX driver it relies on ([DCC-EX Adapter](DCC-EX-Adapter)). The 2021 "ESP32 LocoNet Command Station" board is the prototype.
+> **Status:** concept (2026-10-29). Built so far: the DCC-EX driver in Hive-Rail ([DCC-EX Adapter](DCC-EX-Adapter)) and **firmware step 1**: stock DCC-EX 5.6.6 with the board definition and a Hive-Rail add-on started from `mySetup.h`, flashed and tested on an ESP32 (8). The 2021 "ESP32 LocoNet Command Station" board is the prototype.
 
 **Contents**
 
@@ -134,6 +134,17 @@ hiveRailBoardBegin();
 ```
 
   `HiveRailBoard.cpp` starts an ESP32 task with the LocoNet driver on UART2 (IO16/IO17; DCC-EX uses UART0 for USB), the LbServer on TCP 1234, and later the buttons, LEDs and heartbeat. On a DCC-EX update, `config.h`, `mySetup.h` and `HiveRailBoard.cpp` are copied over, as DCC-EX users already do with their configuration.
+**Build and flash** (the add-on lives in the Hive-Rail repo under `firmware/node-board/`; DCC-EX is an unmodified checkout next to it):
+
+```sh
+git clone https://github.com/DCC-EX/CommandStation-EX.git ../CommandStation-EX
+pip3 install --user platformio
+firmware/node-board/build.sh                                    # build
+firmware/node-board/build.sh --upload /dev/cu.usbserial-0001    # build and flash
+```
+
+**Step 1 result (2026-10-29), DCC-EX 5.6.6 on an ESP32 DevKit with OLED:** 15 % RAM, 69 % flash. DCC-EX reports `HIVERAIL_ESP32` with tracks `A MAIN` and `B PROG` ("No current or short detection", as intended), the add-on logs `Hive-Rail board add-on started` and blinks the DevKit LED (GPIO2) from its own task on core 0. With tracks defined, `<1>`/`<0>` now answer `<p1>`/`<p0>` and the OLED shows `PWR On`/`PWR Off`; Hive-Rail shows the district power as confirmed by DCC-EX.
+
 - To check: a second TCP server next to DCC-EX's WiFi server, and LocoNet timing next to DCC generation (the add-on task can run on the other ESP32 core).
 - **Board definition** in DCC-EX's `config.h`, for the prototype:
 
