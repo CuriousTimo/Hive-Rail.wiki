@@ -39,6 +39,14 @@ flowchart LR
 
 **End-boss level (long term, not a requirement):** all of Hive-Rail on the ESP32 itself, with zenoh-pico for the mesh. It may not fit next to DCC generation and LocoNet; keep it in mind, but do not design for it now.
 
+**Supported setups.** Inside Hive-Rail every setup is a **command station adapter** plus a **LocoNet bus adapter**; the node board only delivers both over one link. The other setups stay supported:
+
+| Setup | Command station | Module LocoNet |
+| --- | --- | --- |
+| Node board | DCC-EX on the board | LocoNet tunnel over the same link |
+| Arduino + LocoNet buffer | DCC-EX on an Arduino Mega with a motor shield, USB serial ([DCC-EX Adapter](DCC-EX-Adapter), works now) | LocoBuffer-style USB interface on the Pi or PC ([LocoNet Adapter](LocoNet-Adapter), roadmap 6.2) |
+| LocoNet central | Intellibox, Digitrax and similar | The central's own LocoNet through a USB interface |
+
 ## 2. Features
 
 | Feature | Notes |
