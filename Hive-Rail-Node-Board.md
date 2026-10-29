@@ -37,6 +37,8 @@ flowchart LR
     RR["Rocrail"] <-->|"LocoNet TCP or RocNet"| PI
 ```
 
+**End-boss level (long term, not a requirement):** all of Hive-Rail on the ESP32 itself, with zenoh-pico for the mesh. It may not fit next to DCC generation and LocoNet; keep it in mind, but do not design for it now.
+
 ## 2. Features
 
 | Feature | Notes |
@@ -104,6 +106,16 @@ Proposal for three RGB LEDs:
 
 ## 8. Firmware
 
+**Is EX-CommandStation the right base? (open, NB-Q8)**
+
+| Option | Strength | Weakness |
+| --- | --- | --- |
+| A. DCC-EX + Hive-Rail add-on | Works today, large community, mature DCC on the ESP32, little DCC code of our own | No LocoNet; add-on or fork maintenance; text protocol not made as a machine interface (shorts only as diagnostics, no reply without tracks, no acknowledgements, `<c>` crash); its own WiThrottle controllers bypass Hive-Rail's one-controller rule and must be switched off; does not run the fast clock |
+| B. positron96 LocoNetControlStation (MIT) | LocoNet-first, same LocoNet circuit, LocoNet over TCP built in | Its own slot server conflicts with Hive-Rail as slot master; small one-person project |
+| C. Own firmware in Rust (esp-rs) | Exactly the board's needs and a proper protocol; reuses Hive-Rail's LocoNet and RocNet code; the road to the end-boss level | Most work: DCC timing, programming track, overload handling of our own |
+
+**Current direction:** stock DCC-EX stays a supported command station in every case (decision R8). The board is prototyped as option A on the 2021 board, behind its own adapter in Hive-Rail so the firmware can change later. Switch to option C if the prototype hits the limits above.
+
 - **Stock DCC-EX plus Hive-Rail add-on files**: a LocoNet driver for the ESP32 UART (an existing library, for example positron96's MIT-licensed one, compatible with DCC-EX's GPLv3), the `myFilter` hook for the tunnel, buttons, LEDs and the heartbeat.
 - DCC-EX has no general "call my code every loop" hook for add-ons. Either LocoNet runs in its own ESP32 task with a queue, or a one-line patch adds a loop call. To be settled with a prototype.
 - **Board definition** in DCC-EX's `config.h`, for the prototype:
@@ -154,3 +166,4 @@ IO34 and IO35 are input-only on the ESP32, so the W5500 reset on IO34 cannot be 
 | NB-Q5 | Pi separate, or mounted on the same board (header for a Pi Zero 2 W)? | Decide when the PCB is designed |
 | NB-Q6 | How is the module identity (name, district, RocNet ID) set without a laptop at a meeting? | Web page or OLED and buttons |
 | NB-Q7 | Tunnel letters and heartbeat format | Fix when the Hive-Rail side is built |
+| NB-Q8 | DCC-EX with an add-on, or own Rust firmware for the board? | Prototype with DCC-EX first, then decide (8) |
