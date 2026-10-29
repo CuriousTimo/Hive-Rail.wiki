@@ -28,6 +28,7 @@
 | Four-module dual-track simulation with power and short faults | Done: `scripts/simulate-dual-track.sh` |
 | DCC-EX driver: power on MAIN, emergency stop, overload as short, fast clock, unrequested power changes to LocoNet | Done, tested on the 2021 board with DCC-EX 5.6.6, see [DCC-EX Adapter](DCC-EX-Adapter) |
 | [Node board](Hive-Rail-Node-Board) firmware: DCC-EX add-on, buttons, power LED | Step 1 done; LocoNet buffer next |
+| Mesh-wide LocoNet throttle slot table, dispatcher screen (Zugleiter), sync check | Done, see [FRED §14](FRED-Throttles-and-the-Distributed-Master#14-the-node-board-solution-and-the-mesh-wide-slot-table) |
 | RocNet UDP adapter, loco commands, points and sensors | Not started |
 
 ---

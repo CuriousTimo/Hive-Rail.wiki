@@ -34,6 +34,7 @@ flowchart LR
 2. **Done in software:** one fast clock commanded by Hive-Rail, shown on every node and written to LocoNet slot 123 and DCC-EX
 3. **Done:** the DCC-EX driver (power on MAIN, emergency stop, overload as short, fast clock), tested on the 2021 board on USB power
 4. **In progress:** the [Hive-Rail Node Board](Hive-Rail-Node-Board): stock DCC-EX with a Hive-Rail add-on. Done: board definition, stop and go buttons, WS2812 power LED (to be seen with 12 V). Next: the LocoNet buffer
-5. **In progress:** a clear CLI view with decoded RocNet and LocoNet messages
+5. **Done:** the mesh-wide LocoNet throttle slot table, so a FRED keeps its slot on every module, and a **dispatcher screen** for the Zugleiter showing all districts, the clock and the slot table
+6. **In progress:** a clear CLI view with decoded RocNet and LocoNet messages
 
 **Test setup:** Hive-Rail on a MacBook and a Windows PC, with Rocrail connected over LocoNet over TCP (port 1234). The 2021 "ESP32 LocoNet Command Station" board runs DCC-EX with the Hive-Rail add-on, connected to the MacBook over USB, without 12 V so far. Next: the board on 12 V (LEDs, RailSync, LocoNet), then a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.

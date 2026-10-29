@@ -606,6 +606,13 @@ Still open:
 - The dashboard lists each loco under the node whose LocoNet drives it, so a re-plugged FRED moves its loco to the new node.
 - Tested in unit tests (the FREMO session above over three tables) and live with three nodes: slot request from B, slot 1 from the allocator A, re-plug at C answered with loco 1234 at speed 40.
 
+**Seeing the table (2026-10-29):**
+
+- **Dispatcher screen** for the Zugleiter, `--mode dispatcher`: every district, the fast clock, the allocator (★) and the whole slot table, with a sync check per node. It only watches: it says hello on `hive/{session}/observer/hello` and the allocator answers with the table and the clock; it sends no heartbeat, so it is never allocator or clock master.
+- **Sync check:** every node puts an FNV-1a checksum of its copy of the table in its heartbeat. A copy that stays different for more than 2 s is shown as `SLOT TABLE DIFFERS` on the dispatcher and in the node's status line. This also catches the split-brain case below as soon as the mesh joins again.
+- **`--show-slots`** prints the table once, for scripts and remote checks.
+- **JMRI's slot monitor** works against any node over LocoNet TCP: nodes answer `OPC_RQ_SL_DATA` for free slots too.
+
 **Not yet done** (README roadmap 8.2 to 8.6):
 
 | Item | Notes |
