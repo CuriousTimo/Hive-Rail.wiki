@@ -1,6 +1,6 @@
 > **Status:** design draft. The LocoNet adapter connects a Hive-Rail node to LocoNet equipment and translates to and from [RocNet on the mesh](RocNet-on-the-Mesh). Protocol facts come from the Digitrax *LocoNet Personal Use Edition 1.0* (PE). The PE is licensed for personal use only, so it is not stored in this repository; this page only summarises what is needed for interoperability.
 >
-> **Implemented (2026-10-28):** the LocoNet codec (validation, stream decoding, decoded log lines), LocoNet over TCP on port 1234 with text (LbServer) and binary clients detected per client, power (GPON, GPOFF, IDLE) for the node's district, and the fast clock written to slot 123. Tested with Rocrail. Not yet: USB serial, slot reads for a central, loco, switch and sensor translation.
+> **Implemented (2026-10-28):** the LocoNet codec (validation, stream decoding, decoded log lines), LocoNet over TCP on port 1234 with text (LbServer) and binary clients detected per client, power (GPON, GPOFF, IDLE) for the node's district, and the fast clock written to slot 123. Tested with Rocrail. Since 2026-10-28 the node is also the **slot master for its district on LocoNet over TCP**: it answers `LOCO_ADR`, `MOVE_SLOTS` and `RQ_SL_DATA` (including the fast clock slot) and decodes F0 to F12, so Rocrail's own LocoNet slot server must be off. Not yet: USB serial, working next to a LocoNet central (which stays slot master of its own LocoNet, below), switch and sensor translation.
 
 **Contents**
 
