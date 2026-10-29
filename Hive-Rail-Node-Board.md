@@ -124,7 +124,17 @@ Proposal for three RGB LEDs:
 **Current direction:** stock DCC-EX stays a supported command station in every case (decision R8). The board is prototyped as option A (stock DCC-EX with a LocoNet buffer next to it) on the 2021 board, behind its own adapter in Hive-Rail so the firmware can change later. Switch to option C if the prototype hits the limits above.
 
 - **Stock DCC-EX plus independent extra code** in the same image: the LocoNet buffer (an existing ESP32 LocoNet library, for example positron96's MIT-licensed one, compatible with DCC-EX's GPLv3), its LbServer, buttons, LEDs and the heartbeat. It runs as its own ESP32 task; DCC-EX's code is not changed.
-- To check: a second TCP server next to DCC-EX's WiFi server, and the CPU and timing budget for LocoNet next to DCC generation.
+- **It is an add-on, not a port.** Full LocoNet support in DCC-EX (DCC-EX understanding slots, throttles and LocoNet sensors) is not needed, because Hive-Rail does that. The buffer only passes LocoNet between the bus and TCP or serial.
+- **No DCC-EX files change.** DCC-EX includes the user file `mySetup.h` inside `setup()`, after WiFi and the DCC engine have started. One line there starts the add-on, which lives in its own file in the sketch folder:
+
+```cpp
+// mySetup.h
+extern void hiveRailBoardBegin();
+hiveRailBoardBegin();
+```
+
+  `HiveRailBoard.cpp` starts an ESP32 task with the LocoNet driver on UART2 (IO16/IO17; DCC-EX uses UART0 for USB), the LbServer on TCP 1234, and later the buttons, LEDs and heartbeat. On a DCC-EX update, `config.h`, `mySetup.h` and `HiveRailBoard.cpp` are copied over, as DCC-EX users already do with their configuration.
+- To check: a second TCP server next to DCC-EX's WiFi server, and LocoNet timing next to DCC generation (the add-on task can run on the other ESP32 core).
 - **Board definition** in DCC-EX's `config.h`, for the prototype:
 
 ```cpp
