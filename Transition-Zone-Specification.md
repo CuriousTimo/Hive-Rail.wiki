@@ -42,6 +42,8 @@ flowchart LR
 ```
 
 - **Length rule:** a train must be shorter than the buffer block.
+- **Rail cuts:** the buffer block is cut in **both** rails at both ends, because it is fed by one district or the other and two boosters never power the same rail ([Architecture §5.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#51-physical-principle)).
+- **Double track:** with right-hand running each track has one direction, so each district hosts the buffer block, relay and IR beam for its incoming track: at a border between districts A and B, the track towards B has its buffer block on B's first module, the track towards A on A's last module. On single track one buffer block serves both directions. See [Module and Layout Files §3.9](Module-and-Layout-Files#39-example-a-district-border-on-double-track).
 - **Long trains:** several modules can be chained into one buffer block, for example 2 × 1200 mm. The software only needs the total length in the profile.
 
 ## 4. Handshake
@@ -62,8 +64,9 @@ sequenceDiagram
     M->>A: ready
     Note over A: boundary signal may show proceed
     Note over A,HW: train crosses the module border on A's feed
-    HW-->>B: IR beam broken, edge interrupt
-    B->>B: wait train_clearance_delay_ms
+    HW-->>B: IR beam broken: the front enters
+    HW-->>B: IR beam restored and stays clear for beam_clear_ms:<br/>the last car has passed the entrance
+    B->>B: check: A's edge block is clear
     B->>HW: SET pulse, block fed by B
     B->>M: takeover complete, district = B
     M->>A: takeover complete
@@ -84,10 +87,10 @@ stateDiagram-v2
     Configuring --> Idle: buffer block occupied<br/>or wheel standard conflict, deny
     Ready --> Clearing: IR beam broken
     Ready --> Idle: no entry in t_enter, abort
-    Clearing --> Switched: clearance delay elapsed,<br/>SET pulsed
+    Clearing --> Switched: beam restored for beam_clear_ms<br/>and source edge block clear, SET pulsed
     Switched --> Committed: takeover complete sent
     Committed --> Idle: source purged the loco
-    Clearing --> Fault: neighbour lost or timeout
+    Clearing --> Fault: neighbour lost, or t_pass elapsed
     Switched --> Fault: neighbour lost or timeout
     Fault --> Idle: operator clears at node B
 ```
@@ -97,7 +100,8 @@ The relay stays on B's feed after the train has passed. The next `propose` reset
 | Timer | Start value | Purpose |
 | --- | --- | --- |
 | `relay_pulse_ms` | 50 ms | Length of a SET or RESET pulse |
-| `train_clearance_delay_ms` | per zone | Time from the beam break until the train has cleared the module border |
+| `beam_clear_ms` | 300 ms | How long the beam must stay restored before the train counts as fully inside; a gap between two cars restores it only briefly |
+| `t_pass` | 60 s | From the beam break until the beam is restored; longer means a train stopped across the entrance, a fault |
 | `t_propose` | 200 ms | Time for `ready` |
 | `t_enter` | 10 s | From `ready` to the beam break |
 
@@ -179,7 +183,7 @@ A port with a transition zone describes the receiving side's hardware:
       "relay_set_gpio": 27,
       "relay_reset_gpio": 22,
       "relay_pulse_ms": 50,
-      "train_clearance_delay_ms": 1500,
+      "beam_clear_ms": 300,
       "wheel_standards": ["2R", "3R"],
       "selection_relay_gpio": 23
     },
@@ -191,7 +195,7 @@ A port with a transition zone describes the receiving side's hardware:
 Validation rules:
 
 - SET, RESET, sensor and selection pins are all different.
-- `relay_pulse_ms` and `train_clearance_delay_ms` are greater than zero.
+- `relay_pulse_ms` and `beam_clear_ms` are greater than zero.
 - `selection_relay_gpio` is required when `wheel_standards` lists both standards.
 - Only the receiving side of a seam declares `transition_zone`.
 
@@ -201,5 +205,5 @@ Validation rules:
 | --- | --- | --- |
 | T1 | Should the start-up RESET be unconditional? | If B crashes right after a takeover, an unconditional RESET puts a train already handed to B back on A's feed. Option: reset only when the saved state and the neighbour both say the block is empty; otherwise hold the relay, keep signals at Stop and wait for the operator |
 | T2 | How does a train travelling from B to A use the zone? | The handshake above covers A to B. The reverse direction needs its own sequence: SET while the block is empty, RESET once the train is fully inside |
-| T3 | How is `train_clearance_delay_ms` chosen? | It depends on speed and train length. It could be calculated from the pre-loaded speed and the buffer length |
+| T3 | ~~How is `train_clearance_delay_ms` chosen?~~ | Replaced: the zone switches when the beam at the entrance is restored (the last car has passed) and the source edge block is clear, so no delay depends on speed or train length. Open: does a 300 ms `beam_clear_ms` cover the gaps between cars at crawling speed? Bench test |
 | T4 | IR sensor reliability under exhibition lighting | Bench test |

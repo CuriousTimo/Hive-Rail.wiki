@@ -1,0 +1,392 @@
+> **Status:** design draft for review. This page proposes how module owners describe their modules and how a FREMO meeting's layout is built from those descriptions, including the routes for a route planner. It replaces the single `module_profile.json` of [Architecture §3.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#31-static-profile-module_profilejson) with three files. Nothing on this page is implemented yet.
+
+**Contents**
+
+1. [Why](#1-why)
+2. [Three files, three owners](#2-three-files-three-owners)
+3. [The module file](#3-the-module-file)
+4. [The node file](#4-the-node-file)
+5. [The layout file](#5-the-layout-file)
+6. [What Hive-Rail derives](#6-what-hive-rail-derives)
+7. [Plan and reality](#7-plan-and-reality)
+8. [Checks](#8-checks)
+9. [The meeting, step by step](#9-the-meeting-step-by-step)
+10. [Example](#10-example)
+11. [Module editor](#11-module-editor)
+12. [Roadmap](#12-roadmap)
+13. [Open questions](#13-open-questions)
+
+---
+
+## 1. Why
+
+At a FREMO meeting every participant brings modules, and the layout planning team decides how they are put together. Today that plan lives on paper and in CAD drawings; the layout does not know it. Hive-Rail needs the same knowledge to:
+
+- give sensors, points and signals a **meaning** ("entry sensor of Adorf, west") instead of a bare LocoNet or DCC-EX address;
+- find the **district borders** and with them the [transition zones](Transition-Zone-Specification);
+- build the **topology graph** of the whole layout, and from it the **routes** for the route planner and the timetable;
+- show the Zugleiter on the dispatcher screen where trains are.
+
+If every owner describes their modules once, in a file they keep and bring to every meeting, the planning team can load them and the layout is built from them.
+
+## 2. Three files, three owners
+
+| File | Written by | Describes | Changes |
+| --- | --- | --- | --- |
+| **Module file** | The module owner | One module: its ends, its track, its stations, its devices | When the module is rebuilt |
+| **Node file** | Whoever brings the node (Pi, PC or node board) | The Hive-Rail node: its identity and command station | Rarely |
+| **Layout file** | The layout planning team | One meeting: which modules, which end meets which, which modules form a district under which node | Per meeting |
+
+The module file holds no neighbours and no session, like the profile of the [Architecture](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#3-data-formats-profile-and-bindings) today: it describes only what the module is. Everything about one meeting is in the layout file.
+
+```mermaid
+flowchart LR
+    M1["Module files<br/>(owners)"] --> P["Planning team<br/>loads and checks"]
+    N1["Node files<br/>(node owners)"] --> P
+    P --> L["Layout file<br/>(one meeting)"]
+    L --> NA["Every node:<br/>graph, districts,<br/>devices, routes"]
+    L --> D["Dispatcher:<br/>map and routes"]
+```
+
+## 3. The module file
+
+One file per module, named by the module's id, for example `timo-adorf-west.json`.
+
+```json
+{
+  "schema_version": 2,
+  "module_id": "timo-adorf-west",
+  "friendly_name": "Adorf, west end",
+  "owner": "Timo",
+  "scale": "H0",
+  "length_mm": 1200,
+  "ends": [
+    { "id": "A", "profile": "H0-RE single", "tracks": ["main"] },
+    { "id": "B", "profile": "H0-RE single", "tracks": ["main"] }
+  ],
+  "track": [
+    { "id": "t1", "from": "A.main", "to": "W1.trunk", "length_mm": 300 },
+    { "id": "t2", "from": "W1.straight", "to": "B.main", "length_mm": 850 },
+    { "id": "t3", "from": "W1.diverging", "to": "end", "length_mm": 700 }
+  ],
+  "turnouts": [
+    { "id": "W1", "device": "point_w1" }
+  ],
+  "stations": [
+    {
+      "name": "Adorf",
+      "code": "Ad",
+      "tracks": [
+        { "name": "1", "track": "t2", "usable_mm": 800, "platform": true },
+        { "name": "Ladegleis", "track": "t3", "usable_mm": 600, "platform": false }
+      ]
+    }
+  ],
+  "devices": [
+    { "id": "point_w1", "type": "turnout", "bus": "loconet", "address": 12 },
+    { "id": "occ_t2", "type": "occupancy", "bus": "loconet", "address": 104, "track": "t2" },
+    { "id": "sig_a", "type": "signal", "bus": "dccex", "address": 21, "at": "A.main" },
+    { "id": "windmill", "type": "relay", "bus": "board", "address": 40 }
+  ]
+}
+```
+
+### 3.1 Ends
+
+- `profile` is the **FREMO end profile** from the norm of the module system, so two ends fit only when their profiles fit. The H0 Europe end boards, for example, come as single-track and double-track variants, and names such as B96, E96 and F96 are used for H0-RE profiles. Hive-Rail only compares names; it does not need the dimensions. The list of accepted names and which of them fit each other is a table in Hive-Rail, kept with the FREMO norms (M-Q1).
+- `tracks` names the tracks at that end, **from left to right as seen standing on the module and looking out of that end**. When two ends meet face to face, the left track of one meets the right track of the other. This is what makes a turned double-track module come out right without anyone thinking about it.
+
+### 3.2 Track
+
+The track is a small graph, not a drawing. Each piece of `track` runs between two **points**:
+
+- an end track, `A.main`;
+- a turnout leg, `W1.trunk`, `W1.straight` or `W1.diverging` (a three-way or slip turnout has more legs, M-Q3);
+- `end`, a buffer stop.
+
+`length_mm` is the track length, which the route planner needs for train lengths and the timetable. On double track, `direction` gives a track's regular running direction under right-hand running, for example `A>B`. A crossing or a more complicated track plan is drawn with the same pieces.
+
+### 3.3 Stations
+
+A station (Betriebsstelle) has the name and short code used in the timetable, and its tracks with their **usable length** and whether they have a platform. A station can span several modules; each module lists the station tracks it holds, and the layout joins them by name (M-Q4).
+
+### 3.4 Devices
+
+Every sensor, point, signal, relay and button the module has, each with:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Name inside the module, used by the track and turnouts |
+| `type` | `turnout`, `signal`, `sensor`, `occupancy`, `relay`, `button`, `transponder`, `light`, `animation` |
+| `bus` | Where the address lives: `dcc` (an accessory decoder on the track, programmed to that DCC accessory address), `loconet` (`OPC_INPUT_REP`, `OPC_SW_REQ`, `OPC_SW_REP`), `dccex` (DCC-EX's own `<Q>` sensors and pins) or `board` (a pin of the node board) |
+| `address` | The address on that bus, as the device is set up or programmed |
+| `block`, `track` + `at_mm`, `at` | Where it is: an occupancy detector covers a block; a sensor or signal stands on a track at a distance from the track's `from` end, or at a point such as an end |
+| `role`, `for` | For sensors, signals and relays: `entry`, `stop`, `edge`, `boundary`, `transfer_entry` or `transfer_relay`, and the running direction it serves (`A>B`); a signal stands on the right of the track in its direction |
+| `aspects`, `functions` | Optional: a signal's aspects and the DCC addresses or outputs that show them; a light's or animation's outputs |
+
+The `bus` matters because sensor 104 on LocoNet and sensor 104 in DCC-EX are different things. Accessory decoders on the track (`dcc`) are addressed through the district's command station, so their addresses share one space per district, whichever throttle or panel sends the command.
+
+### 3.5 Blocks
+
+A block is a named stretch of track for occupancy and train positions. Electrically it is bounded by **rail cuts** in its detected rail; the other rail is common:
+
+```json
+"blocks": [
+  { "id": "adorf_1", "track": "t2", "cuts_mm": [30, 830], "detected_rail": "right", "occupancy": "occ_t2" }
+]
+```
+
+`cuts_mm` are the positions of the two cuts along the track, from its `from` end; the block's length follows from them. `detected_rail` is `left`, `right` (seen from the track's `from` end), `outer` on double track, or `both` for a transfer block. A block that spans several track pieces or modules lists its pieces and the cut at each end (M-Q8). The route planner and the dispatcher work in blocks.
+
+### 3.6 Geometry
+
+Optional, for drawing the module and the layout map; a module file without it still works for everything else.
+
+```json
+"geometry": {
+  "outline": [[0, 0], [1200, 0], [1200, 500], [0, 500]],
+  "ends": { "A": { "at": [0, 250], "facing": 180 }, "B": { "at": [1200, 250], "facing": 0 } },
+  "points": { "W1": [300, 250] },
+  "track": { "t3": [[300, 250], [520, 360], [1000, 360]] },
+  "platforms": { "Adorf 1": [[500, 180], [1100, 225]] },
+  "devices": { "sig_a": [40, 210], "windmill": [1080, 440] }
+}
+```
+
+![Top view of timo-adorf-west, drawn from its module file](images/timo-adorf-west.svg)
+
+Coordinates are in millimetres on the module, seen from above: x runs from end A towards end B, y from the front edge (the operator's side) towards the back. `facing` is the direction out of an end, in degrees, 0 along x. Track between two known points is drawn straight unless `track` gives it a polyline, as for the loading track here. Corner and curved modules are an outline with a different shape and ends that do not face opposite ways. The layout map is built by joining ends: each module is placed so that its end meets the end it is connected to.
+
+### 3.7 Transition zone
+
+A module built as a [transition zone](Transition-Zone-Specification) declares it at the end where the seam is, with the hardware from [Transition Zone §9](Transition-Zone-Specification#9-profile-fields). The zone is only used when the layout puts a district border at that end.
+
+### 3.8 Example: a standard double-track module
+
+A plain straight FREMO H0 double-track module with 2E96 end profiles, 900 × 546 mm, as sold as a kit by [Pikart Models](https://pikartmodels.com/product/2e96-fremo-module/). A line module like this has no stations and no turnouts; its file is short:
+
+```json
+{
+  "schema_version": 2,
+  "module_id": "fremo-2e96-straight",
+  "friendly_name": "Double-track line, straight",
+  "scale": "H0",
+  "length_mm": 900,
+  "ends": [
+    { "id": "A", "profile": "2E96", "tracks": ["1", "2"] },
+    { "id": "B", "profile": "2E96", "tracks": ["2", "1"] }
+  ],
+  "track": [
+    { "id": "1", "from": "A.1", "to": "B.1", "length_mm": 900, "direction": "A>B" },
+    { "id": "2", "from": "A.2", "to": "B.2", "length_mm": 900, "direction": "B>A" }
+  ],
+  "blocks": [
+    { "id": "line_1", "track": "1", "cuts_mm": [20, 880], "detected_rail": "outer", "occupancy": "occ_1" },
+    { "id": "line_2", "track": "2", "cuts_mm": [20, 880], "detected_rail": "outer", "occupancy": "occ_2" }
+  ],
+  "devices": [
+    { "id": "occ_1", "type": "occupancy", "bus": "loconet", "address": 201, "block": "line_1" },
+    { "id": "occ_2", "type": "occupancy", "bus": "loconet", "address": 202, "block": "line_2" },
+    { "id": "in_1", "type": "sensor", "role": "entry", "bus": "loconet", "address": 211, "track": "1", "at_mm": 100, "for": "A>B" },
+    { "id": "stop_1", "type": "sensor", "role": "stop", "bus": "loconet", "address": 212, "track": "1", "at_mm": 800, "for": "A>B" },
+    { "id": "in_2", "type": "sensor", "role": "entry", "bus": "loconet", "address": 221, "track": "2", "at_mm": 800, "for": "B>A" },
+    { "id": "stop_2", "type": "sensor", "role": "stop", "bus": "loconet", "address": 222, "track": "2", "at_mm": 100, "for": "B>A" }
+  ],
+  "geometry": {
+    "outline": [[0, 0], [900, 0], [900, 546], [0, 546]],
+    "ends": { "A": { "at": [0, 273], "facing": 180 }, "B": { "at": [900, 273], "facing": 0 } },
+    "track": { "1": [[0, 250], [900, 250]], "2": [[0, 296], [900, 296]] }
+  }
+}
+```
+
+![Top view of a standard FREMO 2E96 double-track module](images/fremo-2e96-straight.svg)
+
+- **Running direction.** With right-hand running, a train going from A to B (+x) uses the track on its right, the front track 1; a train from B to A uses the back track 2. In the module's own coordinates this does not depend on how the module is turned, so the module states it per track (`direction`). A layout with left-hand running reverses it (M-Q7).
+- **Blocks and rail cuts.** Each block is bounded by two cuts in its detected rail, here the outer rail of each track, 20 mm from the module ends (`cuts_mm`, measured along the track from its `from` end). The other rail is common. The block length follows from the cuts: 860 mm.
+- **Sensors by direction.** The entry sensor is where a train arrives, the stop sensor before it leaves the block, so on track 2 they are the other way round from track 1. `at_mm` gives the position along the track; the drawing takes x and y from the track's geometry, so a sensor needs no coordinates of its own.
+- **Track order at the ends.** The two ends list the same tracks in opposite order: looking out of end A, track 1 is on the left; looking out of end B, track 2 is. Joined to the next module, each track continues on the same side, however the module is turned.
+
+The track spacing of 46 mm is assumed (the prototype's 4.0 m in H0); the FREMO norm gives the real value (M-Q1).
+
+### 3.9 Example: a district border on double track
+
+Two such 2E96 modules at the border between the MacBook and Windows districts, with the sensors placed as the [takeover specification](Transition-Zone-Specification) needs them:
+
+![District border on double track](images/district-border-double-track.svg)
+
+With right-hand running each track has one direction, so **each district hosts the transfer block for its incoming track**: track 1 (towards Windows) has its transfer block T1 on Windows' first module, track 2 (towards MacBook) has T2 on MacBook's last module. Per direction:
+
+| Item | Where | `role` |
+| --- | --- | --- |
+| Source edge block | the last block before the border, on the source side; a declared loco in it starts the handoff | `edge` |
+| Boundary signal | before the border on the source side, on the right of the track | `boundary` (signal) |
+| Transfer block T | the first block of the receiving district, **cut in both rails at both ends**, longer than the longest train | `transfer` (block) |
+| IR beam | across the track at T's entrance, on the receiving node's board | `transfer_entry` |
+| Latching relay | feeds T from the source (RESET) or the receiving district (SET), on the receiving node | `transfer_relay` |
+| Destination entry block | the first block after T; occupied with T clear means committed | `entry` |
+
+The receiving node switches T to its own feed when the beam at T's entrance has been broken and is restored again for `beam_clear_ms` (the last car has passed it) and the source edge block is clear. The beam sees the whole train, including cars without resistor wheelsets, and no delay has to be tuned to train length or speed.
+
+In the module file a transfer module marks its block and devices with these roles:
+
+```json
+"blocks": [
+  { "id": "t1", "track": "1", "cuts_mm": [20, 880], "detected_rail": "both", "role": "transfer", "for": "A>B", "occupancy": "occ_t1" }
+],
+"devices": [
+  { "id": "ir_t1", "type": "sensor", "role": "transfer_entry", "bus": "board", "address": 17, "track": "1", "at_mm": 50, "for": "A>B" },
+  { "id": "relay_t1", "type": "relay", "role": "transfer_relay", "bus": "board", "address": 27, "block": "t1" }
+]
+```
+
+The layout decides which modules are transfer modules in use: a module is only a transfer zone where the layout puts a district border at its end, and the border check (§8) warns when a border has no transfer block for one of its tracks.
+
+## 4. The node file
+
+```json
+{
+  "schema_version": 2,
+  "node_id": "MacBook",
+  "rocnet_id": 101,
+  "command_station": { "type": "dccex", "address": "/dev/cu.usbserial-0001" },
+  "loconet": { "type": "tcp", "port": 1234, "slots": "external" }
+}
+```
+
+Most of this is what the node takes as command-line options today (`--id`, `--rocnet-address`, `--dccex`, `--loconet-tcp`, `--loconet-tcp-slots`).
+
+## 5. The layout file
+
+The planning team's file for one meeting. It names the module files and node files it was made from, with a checksum each, so a node can tell when an owner brings a changed module.
+
+```json
+{
+  "schema_version": 2,
+  "meeting": "FREMO Bench 2026-11",
+  "modules": [
+    { "module_id": "timo-adorf-west", "checksum": "8d1f…" },
+    { "module_id": "anna-line-1200", "checksum": "02ab…" },
+    { "module_id": "bert-bdorf", "checksum": "77c0…" }
+  ],
+  "connections": [
+    { "a": "timo-adorf-west.B", "b": "anna-line-1200.A" },
+    { "a": "anna-line-1200.B", "b": "bert-bdorf.A" }
+  ],
+  "districts": [
+    { "node": "MacBook", "modules": ["timo-adorf-west", "anna-line-1200"] },
+    { "node": "Windows", "modules": ["bert-bdorf"] }
+  ]
+}
+```
+
+- `connections` pairs module ends. The tracks at the two ends are matched by position (§3.1).
+- `districts` puts every module under exactly one node and its command station. A district border is every connection between modules of two districts.
+
+## 6. What Hive-Rail derives
+
+From the layout file and the files it names, every node and the dispatcher build the same things:
+
+| Derived | Used for |
+| --- | --- |
+| **Topology graph** of the whole layout: every track piece, turnout and end, joined across modules | Everything below |
+| **District borders**, and on each the transition zone module, if there is one | The handoff ([Transition Zone](Transition-Zone-Specification)) |
+| **Routes** from every station track to every other: the track pieces, the turnout positions, the total length, the districts crossed | The route planner, the timetable, setting points |
+| **Device map**: bus and address to module, device and meaning, per district | Sensor and point events on the mesh with names, the dispatcher's occupancy view |
+| **Station list** with tracks and usable lengths | The timetable and the dispatcher |
+
+Mesh events then carry the meaning, for example "occupancy `timo-adorf-west/occ_t2` occupied" instead of "LocoNet sensor 104 high". Addresses that no module lists still pass between the local LocoNet devices and clients as today, so Rocrail and control panels keep working.
+
+## 7. Plan and reality
+
+The layout file is a **plan**. It does not replace [Architecture §3.3](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#33-bindings-confirmed-by-both-sides): a link between two nodes is still only Active when both sides report it. The plan changes how that report is made: instead of picking a neighbour by hand, the operator confirms the link the plan expects, and the node warns when what it sees does not match the plan (a different neighbour, a module that is missing, a module file whose checksum changed). The system never treats the plan as proof that two modules are really joined.
+
+## 8. Checks
+
+Hive-Rail checks the files when the planning team loads them, so problems are found before the meeting, not on the floor:
+
+| Check | Error or warning |
+| --- | --- |
+| Two connected ends have profiles that do not fit | Error |
+| Two connected ends have a different number of tracks | Error |
+| A module end is in two connections | Error |
+| A module is in no district, or in two | Error |
+| **Two devices in one district use the same bus and address** | Error: the devices would answer for each other, for example two signal decoders on the same DCC accessory address. Re-address one, or move a module to another district |
+| A district border has no transfer block for one of its tracks (on double track, one on each side) | Warning: a train cannot be handed over there |
+| A track piece ends nowhere, or a turnout leg is not connected | Error in the module file |
+| A station track is shorter than the trains planned for it | Warning, once the timetable is known |
+| A module file changed since the layout was made | Warning on the node |
+
+The address check is the one FREMO meetings feel most: every owner numbers from 1, and LocoNet devices report the address they are set to, so Hive-Rail cannot shift them. Within one district the planning team has to resolve clashes; across districts the same address is fine, because each district has its own bus.
+
+## 9. The meeting, step by step
+
+1. **Before the meeting:** owners send their module files to the planning team, as they send module data today.
+2. The planning team loads them, arranges the modules, assigns districts and runs the checks. The result is the layout file.
+3. The layout file goes to every node owner, or the nodes fetch it from the mesh at the meeting.
+4. **At the meeting:** each node loads the layout file, builds the graph and announces its districts. Operators confirm the links between districts as the plan expects them; mismatches are shown on both sides.
+5. The dispatcher screen shows the layout map, the districts and occupancy; the route planner and timetable work on the derived routes.
+
+## 10. Example
+
+Three modules: the west end of Adorf with its loading track, a plain line module, and Bdorf. Adorf and the line module are in the MacBook district, Bdorf in the Windows district, so the border is between `anna-line-1200.B` and `bert-bdorf.A`.
+
+```mermaid
+flowchart LR
+    subgraph mac["District MacBook"]
+        subgraph ad["timo-adorf-west"]
+            AA(("A")) --- W1{"W1"}
+            W1 -- straight --- AD1["Adorf 1<br/>800 mm"]
+            W1 -- diverging --- LG["Ladegleis<br/>600 mm"]
+            AD1 --- AB(("B"))
+        end
+        subgraph ln["anna-line-1200"]
+            LA(("A")) --- LT["line<br/>1200 mm"] --- LB(("B"))
+        end
+    end
+    subgraph win["District Windows"]
+        subgraph bd["bert-bdorf"]
+            BA(("A")) --- BD1["Bdorf 1"]
+        end
+    end
+    AB --- LA
+    LB ===|"district border"| BA
+```
+
+Derived routes include "Adorf 1 to Bdorf 1": W1 straight, line, across the MacBook–Windows border; and "Ladegleis to Bdorf 1": W1 diverging, the same way. The border gets a warning unless one of the two modules at it is a transition zone module.
+
+## 11. Module editor
+
+Later, a graphical module editor writes the same module file, so owners do not have to write JSON:
+
+- choose the FREMO end profiles from the list for the module system;
+- set the module's dimensions and shape;
+- place points, signals, blocks with their lengths, sensors, lights and animations by x and y on the module;
+- enter for each device the bus and the address it is programmed to, for example the DCC accessory address of a signal decoder.
+
+The editor uses the same checks as §8 for one module (track that ends nowhere, a device on no block, an address used twice on the module). The planning team's arrangement tool can then draw the layout from the modules' geometry.
+
+## 12. Roadmap
+
+| Step | Roadmap |
+| --- | --- |
+| Module, node and layout file schemas (version 2), loader and checks, with the current version 1 profile still read | 1.1 to 1.3 |
+| Binding confirmation against the plan | 1.4 |
+| Topology graph and routes | 1.5 |
+| Device map: LocoNet and DCC-EX sensors and points on the mesh with names | new |
+| Dispatcher map and occupancy view | 7.x |
+| Graphical module editor | later |
+| Transition zones at the derived district borders | 5.x |
+
+## 13. Open questions
+
+| # | Question | How it will be answered |
+| --- | --- | --- |
+| M-Q1 | Which FREMO end profile names exist per module system, and which fit each other? | From the FREMO norms per module system; a table in Hive-Rail |
+| M-Q2 | Do FREMO groups already keep module data in a format Hive-Rail could import? FREMO:87, for example, keeps a module database and plans arrangements from checked CAD drawings | Ask the planning teams |
+| M-Q3 | How are three-way turnouts, double slips and crossings described: more legs, or a small graph of their own? | First real modules |
+| M-Q4 | Is joining a station across modules by name enough, or does a station need its own file? | First multi-module station |
+| M-Q5 | How does the layout file reach the nodes at the meeting: copied by hand, or shared on the mesh with a version? | With the binding work (1.4) |
+| M-Q6 | Besides block cuts, does the module file describe other electrical sections, for example a separately fed station or a reverse loop? | Booster and occupancy tests |
+| M-Q7 | Do FREMO meetings ever run left-hand (some prototypes, such as France, run left)? Then the layout file sets the running side and the module's `direction` is reversed | Ask the planning teams |
+| M-Q8 | Should a block always be cut at module ends, or may it span modules with the cut on a neighbouring module? | First multi-module blocks |

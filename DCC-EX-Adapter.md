@@ -89,6 +89,21 @@ How power requests map:
 | Power off (`0`, `OPC_GPOFF`) | `<0>` |
 | Emergency stop (`h`, `OPC_IDLE`, global `E`) | `<!>` |
 
+### 3.1 Locos
+
+The node drives the locos of its district on DCC-EX from the [loco register](FRED-Throttles-and-the-Distributed-Master): every loco that is refreshed (in use, or common after a release) with this node as its district, or, without a district, last driven here. Only what changed is sent.
+
+| Register | DCC-EX command | DCC-EX reply |
+| --- | --- | --- |
+| Speed and direction (LocoNet 0 stop, 1 emergency stop, 2 to 127) | `<t cab speed dir>`: speed 0 stop, -1 emergency stop, 1 to 126; dir 1 forward | `<l cab reg speedByte functionMap>` |
+| F0 to F8 (DIRF and SND bytes) | `<F cab function 0\|1>` | `<l …>` |
+| Loco freed | `<- cab>` | none |
+
+- DCC-EX keeps the locos it drives in its LocoSlot table and refreshes them on the track: 120 on an ESP32, 50 on a Mega, 8 on an Uno or Nano (`<#>` reports it). `<t>` or `<F>` adds a loco.
+- `<- cab>` **emergency-stops the loco** before it takes it out of the table (`DCC::forgetLoco`). A loco that leaves the district therefore stays in the table and keeps following the register, so both districts send the same commands while the train may stand across the border. It is taken out once it is freed; the handoff (roadmap 5.x) will take it out when the train has cleared the transition zone.
+- DCC-EX forgets every loco when it starts. The node sends every loco it drives again when DCC-EX reports its version.
+- Recorded with the transfer test tool: `<t 4444 60 1>` and `<F 4444 0 1>` were answered with `<l>` broadcasts, logged as `loco 4444 speed 60, forward, F0`; then `<t 4444 90 0>` as `loco 4444 speed 90, reverse, F0`.
+
 ## 4. Short circuits
 
 From the EX-CommandStation motor driver source: an overload is **not** reported as `<p0>`. DCC-EX cuts the affected track itself and writes a diagnostic:
@@ -145,7 +160,8 @@ Recorded on 2026-10-29 from DCC-EX v5.6.6 (`G-master-202609231425Z`) on an ESP32
 
 ## 7. Not yet implemented
 
-- Loco speed and functions (`<t>`, `<F>`), accessories (`<a>`), loco forget (`<->`): roadmap 4.6.
+- Functions above F8, accessories (`<a>`).
+- Locos changed on DCC-EX itself (a WiThrottle, EX-RAIL): their `<l>` broadcasts are logged, not yet taken into the register.
 - Current readings (`<JI>`, `<JG>`) once a second for the dashboard, for example `A MAIN 450/2000 mA`.
 - Track manager configuration (`<=>`); the node uses DCC-EX's own configuration.
 - Programming track: always local, never on the mesh.

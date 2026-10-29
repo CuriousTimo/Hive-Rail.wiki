@@ -24,6 +24,7 @@ flowchart LR
 - [Hive-Rail Node Board](Hive-Rail-Node-Board): **concept** for a cheap all-in-one ESP32 board per module: DCC-EX, LocoNet-B and LocoNet-T, relays, buttons and LEDs, with Hive-Rail on a Pi or PC
 - [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
+- [Module and Layout Files](Module-and-Layout-Files): **design draft**. Module owners describe their modules once; the planning team builds each meeting's layout from them, and Hive-Rail derives districts, borders, named devices and routes
 - [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay (after the simulator)
 - [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master): **started**. FRED/Fredi walk-around support: loco register and throttle numbers done, dispatch next
 - [RocNet Compatibility Matrix](RocNet-Compatibility-Matrix): carrying local RocNet transports across the mesh

@@ -361,7 +361,7 @@ stateDiagram-v2
     Idle --> Proposed: source edge sensor + propose
     Proposed --> Granted: arbiter grants (destination ready, T powered by source)
     Proposed --> Idle: timeout or denied, signal stays Stop
-    Granted --> InSeam: T occupied and source edge clear
+    Granted --> InSeam: T's entrance beam broken then restored,<br/>source edge clear
     Granted --> Idle: no entry into T in time, abort
     InSeam --> Switched: relay moved to destination
     Switched --> Committed: destination entry occupied and T clear
@@ -377,7 +377,7 @@ stateDiagram-v2
 | Idle | Seam free | Both boundary signals Stop unless a grant exists | Source edge sensor occupied, loco declared |
 | Proposed | Source has sent `propose` (loco, speed, direction, functions) | Source signal Stop | Arbiter grants or denies; timeout |
 | Granted | Destination has loaded the loco; T is powered by the source | Source signal proceed | Loco occupies T and the source edge is clear |
-| InSeam | Loco fully inside T (debounced) | Both Stop | Relay moves to the destination |
+| InSeam | Train fully inside T: the IR beam at T's entrance was broken and is restored (debounced), and the source edge block is clear | Both Stop | Relay moves to the destination |
 | Switched | T is powered by the destination | Source Stop, destination proceed | Destination entry occupied and T clear |
 | Committed | Destination is the district owner | n/a | Source drops the loco address, back to Idle |
 | Fault | See 5.3 | Both Stop, T neutral where the table says so | Operator clears at the seam master |
@@ -388,7 +388,7 @@ stateDiagram-v2
 2. D pre-loads its driver with the same speed, direction and functions and replies `ready` if its entry block is clear and its booster is Normal. Pre-loading is harmless: D's booster does not feed the rail where the loco is.
 3. M checks that the seam is Idle. If it is, M makes sure T is powered by S (switching only while T is empty) and sends `granted`. If another proposal is already active, M sends `denied`.
 4. S shows proceed. The loco enters T.
-5. When T is occupied and S's edge block is clear (both debounced), M moves the relay to D.
+5. When the IR beam at T's entrance has been broken and is restored again (the last car has passed it, debounced) and S's edge block is clear, M moves the relay to D. The beam sees the whole train, so cars without resistor wheelsets are covered; the edge block alone would only see the loco and lit cars.
 6. The loco leaves T into D. D's entry sensor goes occupied and T goes clear: D confirms `committed`, becomes the district owner (chapter 6), and S releases the address.
 
 ### 5.3 Fault table
