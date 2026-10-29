@@ -88,9 +88,10 @@ flowchart LR
 
 ## 5. Stop and go buttons
 
-- **Stop:** district power off (or emergency stop, to be decided) **directly on the board**, so it works even when Hive-Rail or the link is down.
-- **Go:** district power on, also directly on the board.
-- DCC-EX broadcasts `<p0>`/`<p1>`; Hive-Rail already follows power changes it did not request and reports them to every node.
+- **Stop (red, IO15):** district power off **directly on the board**, so it works even when Hive-Rail or the link is down.
+- **Go (green, IO13):** district power on (MAIN only), also directly on the board.
+- **Implemented (2026-10-29)** as an EX-RAIL script, `firmware/node-board/myAutomation.h`: `ONBUTTON(15) POWEROFF` and `ONBUTTON(13) POWERON`. Tested on the 2021 board on USB power: each press switches DCC-EX, the OLED follows, Hive-Rail shows the district as reported by DCC-EX and sends `OPC_GPON`/`OPC_GPOFF` to its LocoNet clients.
+- DCC-EX broadcasts the power change; Hive-Rail follows power changes it did not request, reports them to every node and tells its LocoNet clients.
 - **Long press on stop:** a global emergency stop. The board sends an event to Hive-Rail (for example a Hive-Rail-specific LocoNet message over the buffer link) and Hive-Rail turns it into the global stop (halt on `rn/cs/all`), because it must reach the other districts.
 
 ## 6. Status LEDs and link heartbeat

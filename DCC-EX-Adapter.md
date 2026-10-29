@@ -38,7 +38,7 @@ Give every node its own `--rocnet-address`; the default (100) is only safe for a
 
 - A target with a colon is TCP; anything else is a serial port at 115200 baud, 8N1.
 - **Opening the serial port resets an ESP32** (and most Arduinos). DCC-EX boots with track power off and reports `<p0>`; the node then shows the district as `OFF`.
-- After connecting, the node sends `<s>` to read the version and power state.
+- After connecting, the node sends `<s>` and `<=>` to read the version, power state and track modes.
 - The driver reconnects every 2 s. While DCC-EX is unreachable the district is `UNKNOWN` (RocNet status: power off), and every node shows it.
 - The version from `<s>` is logged and shown in the dashboard footer (`Command station: DCC-EX V-5.6.6 / ESP32 / … on /dev/…`).
 - **Without a motor shield** DCC-EX has no tracks: `<1>` and `<0>` change nothing, so it sends no `<p1>`/`<p0>` and its display keeps `PWR Off`. The node then shows the requested state. A motor shield type in DCC-EX's `config.h` gives it tracks to switch, even with no shield attached.
@@ -49,11 +49,17 @@ Give every node its own `--rocnet-address`; the default (100) is only safe for a
 | Purpose | Node sends | DCC-EX replies |
 | --- | --- | --- |
 | Status | `<s>` | `<iDCC-EX V-5.6.6 / ESP32 / No shield at all G-…>` and `<p0>` / `<p1>` |
-| Power on / off | `<1>` / `<0>` | `<p1>` / `<p0>`, also `<p1 A>` per track and `<p1 MAIN>`. **No reply when no motor shield is configured** |
+| Power on / off | `<1 MAIN>` / `<0>` | `<p1 A>` / `<p0 A>` per track, `<p1 MAIN>`, and an overall `<p1>`/`<p0>` only when all tracks agree. **No reply when no tracks are configured** |
+| Track modes | `<=>` | `<= A MAIN>`, `<= B PROG>` |
 | District emergency stop | `<!>` | none; DCC-EX sends a broadcast emergency-stop packet. Track power stays on |
 | Fast clock | `<JC minutes rate>` | `<jC minutes rate>` |
 
-DCC-EX broadcasts `<p…>` on every power change, also when a WiThrottle or another client switched it. The node follows the overall `<p0>`/`<p1>`; a `<p1>` during an emergency stop does not end the stop.
+DCC-EX broadcasts `<p…>` on every power change, also when a button, a WiThrottle or another client switched it.
+
+- **The district's power is the power of its MAIN tracks.** The node learns the track modes (`<= A MAIN>`) and follows the per-track `<p1 A>`/`<p0 A>` of the MAIN tracks. A MAIN-only power on (EX-RAIL `POWERON`, `<1 MAIN>`) sends no overall `<p1>`, because the programming track stays off; following only the overall state missed it.
+- Without tracks (no motor shield) the overall `<p0>`/`<p1>` is used.
+- **A power change the node did not request** (a button, WiThrottle, another client) is reported to every node and sent to the local LocoNet clients as `OPC_GPON`/`OPC_GPOFF`, so Rocrail follows.
+- A `<p1>` during an emergency stop does not end the stop.
 
 Read-only information (tested on the ESP32 without motor shield, where every list is empty):
 
@@ -79,7 +85,7 @@ How power requests map:
 
 | Request (dashboard, LocoNet, global stop) | DCC-EX |
 | --- | --- |
-| Power on (`1`, `OPC_GPON`) | `<1>` |
+| Power on (`1`, `OPC_GPON`) | `<1 MAIN>`: MAIN only, so a local programming track stays independent |
 | Power off (`0`, `OPC_GPOFF`) | `<0>` |
 | Emergency stop (`h`, `OPC_IDLE`, global `E`) | `<!>` |
 
@@ -149,5 +155,5 @@ Recorded on 2026-10-29 from DCC-EX v5.6.6 (`G-master-202609231425Z`) on an ESP32
 | # | Question | How it will be answered |
 | --- | --- | --- |
 | D-Q1 | Do the overload messages on real hardware match the source, per shield? | Record a real trip with a motor shield (roadmap 0.2) |
-| D-Q2 | Should the node switch only `MAIN` (`<1 MAIN>`) so a local programming track stays independent? | Decide when a shield with a programming track is in use |
+| D-Q2 | Should the node switch only `MAIN` (`<1 MAIN>`) so a local programming track stays independent? | **Decided (2026-10-29): yes.** Power on is `<1 MAIN>`, power off `<0>` (all tracks) |
 | D-Q3 | Does resetting the ESP32 on connect cause problems at a meeting (power drops when the node restarts)? | Test with a real district; consider disabling DTR reset |
