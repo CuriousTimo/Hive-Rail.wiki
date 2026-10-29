@@ -93,7 +93,22 @@ sequenceDiagram
     Note over N,IB: node resends speed about every 100 s<br/>so the central does not purge the slot
 ```
 
-When the loco leaves the district, the node releases the slot.
+When the loco leaves the district, the node releases the slot with `OPC_SLOT_STAT1` set to COMMON (`B5 slot 03`). A COMMON slot is still refreshed, so a train straddling the district border keeps running.
+
+The node takes the loco only on a connection whose slots belong to an external slot master (`--loconet-tcp-slots external`, the default). The register leads for a held loco: the slot master's answer to the null move (speed 0) does not overwrite it.
+
+### 4.1 Tested with Rocrail's slot server
+
+The test tool `--transfer-loco <address> --to <node> [--speed 0-126] [--lights]` puts a loco into a district, as a handoff will. Findings with Rocrail's slot server standing in for a central:
+
+- **Rocrail answers a new `OPC_LOCO_ADR` with status IN_USE** (`0x30`), where the PE gives a free slot. The node therefore refuses a loco only when a throttle on the same connection already drives that slot; it follows the connection's slot traffic, so it knows those slots.
+- **Rocrail drives only locos in its loco table.** For an address it does not know, it sends speed 0 to the slot about two seconds after the node took it, and the loco does not appear in Rocrail. With the loco in the table and assigned to the LocoNet interface, it runs at the speed the node set.
+
+This is a limit of the bench setup, not of the design: in a district the node talks LocoNet to the central itself (Intellibox, Digitrax, Digikeijs, DCC-EX on the node board), and those let any address be called up, as their FREDs need. Rocrail is then a throttle or automation client next to them. To test transfers with Rocrail's slot server, put the locos in Rocrail's loco table first.
+
+### 4.2 Loco addresses
+
+DCC long addresses run to 10239; addresses above that are reserved. The LocoNet slot data holds 14 bits, so it is not the limit. Four-digit throttles, FREDs among them, and many centrals stop at 9999, so **1 to 9999** is the safe range for a FREMO meeting. Address 0 is the analogue loco and is not used.
 
 ## 5. LocoNet message reference
 
@@ -209,3 +224,4 @@ flowchart LR
 | L-Q4 | Which LocoNet USB interface is used, and does it need a specific baud rate or flow control? | Stage 2 setup |
 | L-Q5 | Can a Z21 in LocoNet slave mode still drive its own track? | Test with a real Z21 |
 | L-Q6 | Do any clusters feed boosters over LocoNet RailSync? | Ask participants |
+| L-Q7 | Does an Intellibox or Digitrax central answer a new `OPC_LOCO_ADR` with a free slot, as the PE says, and take a loco it has never seen with the right track format? | Test a transfer in stage 2 |
