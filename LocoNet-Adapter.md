@@ -105,9 +105,7 @@ sequenceDiagram
     Note over N,IB: node resends speed about every 100 s<br/>so the central does not purge the slot
 ```
 
-When the loco leaves the district, the node is to release the slot with `OPC_SLOT_STAT1` set to COMMON (`B5 slot 13` for 128 steps). A COMMON slot is still refreshed, so a train straddling the district border keeps running.
-
-> **Known bug (2026-10-29):** the node sends `B5 slot 03` today. Status bits 4 and 5 are `00` there, so the slot becomes FREE, not COMMON, and the low bits set 128 steps, which may change the format a central keeps for the loco. To be fixed, keeping the slot's own speed step bits.
+When the loco leaves the district, the node releases the slot with `OPC_SLOT_STAT1` set to COMMON: only the busy bits 4 and 5 change to `01`, and the other bits stay as the slot master last reported them, so its speed steps for the loco are kept (`B5 slot 13` for 128 steps, `B5 slot 10` for 28 steps). A COMMON slot is still refreshed, so a train straddling the district border keeps running. Until 2026-10-29 the node sent `B5 slot 03`, which is FREE and forced 128 steps.
 
 The node takes the loco only on a connection whose slots belong to an external slot master (`--loconet-tcp-slots external`, the default). The register leads for a held loco: the slot master's answer to the null move (speed 0) does not overwrite it.
 
@@ -233,7 +231,7 @@ First bench steps, with a loco on a short test track and the log kept (`| tee ib
 1. The node connects and sees the Intellibox's traffic and power.
 2. A loco driven from the Intellibox's own controls appears in the loco register (L-Q8).
 3. `--transfer-loco <address> --to <node> --speed 0` takes it on the Intellibox (L-Q7).
-4. Releasing it leaves the Intellibox's format for the loco unchanged (the known bug in §4).
+4. Releasing it makes the slot COMMON: the loco keeps running at its speed, and the Intellibox's format for the loco is unchanged (§4).
 
 ## 7. Open questions
 
