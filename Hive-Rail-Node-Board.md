@@ -103,12 +103,37 @@ Proposal for three RGB LEDs:
 | LED | Shows | Source |
 | --- | --- | --- |
 | 1 Power | green on, dark off, yellow emergency stop, red blinking short | Board (DCC-EX state) |
-| 2 Hive-Rail link | green connected, red blinking link lost | Board: heartbeat from Hive-Rail |
+| 2 Hive-Rail link | green connected, red blinking link lost | Board: the status line from Hive-Rail (implemented) |
 | 3 Layout | green all neighbours fine, yellow a neighbour stale or without power, red global stop | Hive-Rail, for example Hive-Rail-specific LocoNet messages over the buffer link |
 
 **LED 1 is implemented (2026-10-29)** in `myHiveRail.cpp`, not yet seen lit: the WS2812s run on the board's +5 V rail, which needs the 12 V supply. Dim green = MAIN on, dim red = off, orange blinking = short (overload), at about 10 % brightness (`LEVEL 26` of 255). The add-on reads the MAIN tracks' power from DCC-EX's track manager every 50 ms and drives the LEDs on RMT channel 6 (DCC-EX uses channels 0 to 3). The firmware boots cleanly with it and DCC generation is unaffected.
 
 **Link lost:** Hive-Rail sends a heartbeat over the link. If the board misses it for about 2 s, it puts the district in a safe state (emergency stop, value to be decided) and shows it on LED 2. LocoNet throttles on the module need Hive-Rail as slot master, so they stop working without the link anyway.
+
+### OLED screen (implemented 2026-10-29)
+
+The add-on drives the 128x64 OLED itself (DCC-EX's `OLED_DRIVER` is left out of `config.h`), so the whole screen shows the Hive-Rail layout:
+
+```text
+▓Hive-Rail        RN101 ★▓   title bar: module name (HIVE_RAIL_NAME), RocNet ID, ★ = allocator and clock master
+ 06:42            ON         large: fast clock, district power (ON / OFF / STOP / SHORT, SHORT blinks)
+ fast x4        district
+ ─────────────────────────
+ Mesh 4 nodes     slots ok   or blinking SLOTS !! when the slot tables differ
+ Loco 1234 ▶ 40        F0    last loco driven on this module (or locos and slots taken)
+ IP 192.168.4.1
+```
+
+Before Hive-Rail connects (`Waiting for Hive-Rail`) and after the link is lost (blinking `HIVE-RAIL LINK LOST`), the bottom lines show the WiFi name and, every 3 s in turn, the password and the IP address: what is needed to connect.
+
+How it works, without changing DCC-EX's files:
+
+- **A HAL device** (`halSetup()`, DCC-EX's `myHal.cpp` hook) gets `_loop()` calls from DCC-EX's main loop. The screen, the status LEDs and the reads of DCC-EX's track state run there, in DCC-EX's own thread. The screen has a frame buffer; one changed 128-byte page is sent per call, about 3 ms at 400 kHz, so DCC-EX's loop is never held up long.
+- **`myFilter()`** sees every command. It answers `<U 0>` with `<u 1>` (the add-on and its protocol), takes Hive-Rail's status line, and copies the fast clock from `<JC minutes rate>`.
+- **Status line from Hive-Rail, once a second:** `<U 1 rocnet nodes locos slots flags address speed dirf>`. DCC-EX accepts at most 9 parameters, so `dirf` packs F0 to F4 (bits 0 to 4) and forward (bit 7); flags are allocator (1), slots in sync (2), emergency stop (4), slots compared (8). Hive-Rail only sends it after the board answered `<U 0>`; a stock DCC-EX answers `<X>` once and gets nothing more. **The status line is also the link heartbeat:** without it for 3 s the screen and LED 2 show the link as lost.
+- Our own 5x7 font and SSD1306 driver; `HIVE_RAIL_OLED_SH1106` selects the 2-column offset of an SH1106 display.
+
+**LED 2** shows the link: green while Hive-Rail is connected, red blinking when it is lost. LED 1 shows yellow for a district emergency stop, which only Hive-Rail knows.
 
 ## 7. District transfer relays and sensor
 
