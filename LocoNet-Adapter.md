@@ -1,6 +1,8 @@
 > **Status:** design draft. The LocoNet adapter connects a Hive-Rail node to LocoNet equipment and translates to and from [RocNet on the mesh](RocNet-on-the-Mesh). Protocol facts come from the Digitrax *LocoNet Personal Use Edition 1.0* (PE). The PE is licensed for personal use only, so it is not stored in this repository; this page only summarises what is needed for interoperability.
 >
-> **Implemented (2026-10-28):** the LocoNet codec (validation, stream decoding, decoded log lines), LocoNet over TCP on port 1234 with text (LbServer) and binary clients detected per client, power (GPON, GPOFF, IDLE) for the node's district, and the fast clock written to slot 123. Tested with Rocrail. Since 2026-10-28 the node is also the **slot master for its district on LocoNet over TCP**: it answers `LOCO_ADR`, `MOVE_SLOTS` and `RQ_SL_DATA` (including the fast clock slot) and decodes F0 to F12, so Rocrail's own LocoNet slot server must be off. Not yet: USB serial, working next to a LocoNet central (which stays slot master of its own LocoNet, below), switch and sensor translation.
+> **Implemented (2026-10-28):** the LocoNet codec (validation, stream decoding, decoded log lines), LocoNet over TCP on port 1234 with text (LbServer) and binary clients detected per client, power (GPON, GPOFF, IDLE) for the node's district, and the fast clock written to slot 123. Tested with Rocrail. Each LocoNet connection has a slot owner: `external` (its own slot master, such as Rocrail's slot server, which stays on, or a central; the node follows its slots by loco address and answers no slot requests) or `node` (the node answers `LOCO_ADR`, `MOVE_SLOTS` and `RQ_SL_DATA` with the layout's throttle numbers). A loco entering the district is taken on an external slot master (§4).
+>
+> **Implemented (2026-10-29), not yet tested with a real central:** a **serial LocoNet interface** as the node's bus (`--loconet-serial <port>`): the RS232 port of an Intellibox I (65000) in LocoNet mode, or a LocoBuffer. Defaults 19200 baud with RTS/CTS and an external slot master. `--loconet-fast-clock off` keeps the fast clock off a bus whose central has none. Not yet: switch and sensor translation.
 
 **Contents**
 
@@ -27,7 +29,17 @@ flowchart LR
 
 - The central stays the slot master of its own LocoNet, as today. The node is **one more LocoNet client**: it listens to everything and sends requests like any PC interface.
 - Without FREDs on the mesh, the module LocoNet can stay connected to the central. The cabling rule for FREDs applies only when [FRED support](FRED-Throttles-and-the-Distributed-Master) is added.
-- Transports: LocoNet USB interface (serial) and LocoNet over TCP in the LbServer text format (`SEND` / `RECEIVE` lines, port 1234 by default).
+- Transports: a serial LocoNet interface (`--loconet-serial`), a node board's LocoNet buffer (`--loconet-connect`, an LbServer) and LocoNet over TCP for Rocrail and JMRI (`--loconet-tcp`, the LbServer text format with `SEND` / `RECEIVE` lines, or raw binary, port 1234 by default).
+
+### Serial interfaces
+
+| Interface | Settings | Echo |
+| --- | --- | --- |
+| Intellibox I (65000) RS232 port | On the Intellibox: SO 2 = 4 (LocoNet on the interface instead of P50X), SO 5 = 1 (one stop bit), SO 6 = 255 (the stop key does not drop CTS), interface at 19200 baud. On the node: 19200 baud, RTS/CTS (the defaults). A Mac needs a USB-RS232 adapter and a cable that carries RTS and CTS | None |
+| LocoBuffer-USB | `--loconet-serial-baud 57600`, RTS/CTS | Each message once it is on the bus |
+| Intellibox II, IB-Com, Intellibox Basic (65060) USB port | 115200 baud, `--loconet-serial-flow none` (as JMRI) | Not yet known |
+
+The node drops the echo of its own messages when one comes back within 300 ms, so it only sees what other bus devices sent, on every interface. JMRI warns that the Intellibox I's handshake can lose messages under heavy traffic and recommends a LocoBuffer for a busy layout. In P50X mode (the default) the RS232 port speaks Uhlenbrock's own command protocol, by loco address and without slots or bus traffic; Hive-Rail does not use it. The settings are from [JMRI's Intellibox page](https://www.jmri.org/help/en/html/hardware/loconet/Uhlenbrock.shtml).
 
 ### Fast clock in slot 123, as recorded from Rocrail
 
@@ -93,7 +105,9 @@ sequenceDiagram
     Note over N,IB: node resends speed about every 100 s<br/>so the central does not purge the slot
 ```
 
-When the loco leaves the district, the node releases the slot with `OPC_SLOT_STAT1` set to COMMON (`B5 slot 03`). A COMMON slot is still refreshed, so a train straddling the district border keeps running.
+When the loco leaves the district, the node is to release the slot with `OPC_SLOT_STAT1` set to COMMON (`B5 slot 13` for 128 steps). A COMMON slot is still refreshed, so a train straddling the district border keeps running.
+
+> **Known bug (2026-10-29):** the node sends `B5 slot 03` today. Status bits 4 and 5 are `00` there, so the slot becomes FREE, not COMMON, and the low bits set 128 steps, which may change the format a central keeps for the loco. To be fixed, keeping the slot's own speed step bits.
 
 The node takes the loco only on a connection whose slots belong to an external slot master (`--loconet-tcp-slots external`, the default). The register leads for a held loco: the slot master's answer to the null move (speed 0) does not overwrite it.
 
@@ -199,7 +213,7 @@ Every LocoNet message in the CLI log shows the bus, the raw bytes and a decoded 
 flowchart LR
     subgraph mac["MacBook"]
         HM["Hive-Rail node<br/>LocoNet adapter"]
-        HM ---|"LocoNet USB interface"| IB["Intellibox Basic"]
+        HM ---|"RS232 in LocoNet mode<br/>(USB-RS232 adapter)"| IB["Intellibox I (65000)"]
         IB --- IS["IntelliSwitch"]
     end
     subgraph win["Windows PC"]
@@ -210,18 +224,27 @@ flowchart LR
 
 - Power on/off from Rocrail switches the Intellibox's district only; the other node shows the change. The Intellibox's stop key stops its own district; the global emergency stop from any node stops it too.
 - A short on the Intellibox shows as `SHORT` on both dashboards.
-- Hive-Rail's fast clock appears on the Intellibox (if it keeps a LocoNet clock slot) and in Rocrail.
+- The node runs from `examples/config/intellibox.toml` (`cargo run -- --config examples/config/intellibox.toml`), with the serial port set to the adapter's.
+- Hive-Rail's fast clock appears in Rocrail. The Intellibox I has no model clock as far as known (the Intellibox II and later do), so the config turns the fast clock off on its bus (L-Q9).
 - IntelliSwitch points and outputs are controlled from Rocrail through the mesh.
-- The Intellibox Basic holds 32 locos, enough for this setup.
+
+First bench steps, with a loco on a short test track and the log kept (`| tee ib-test.log`):
+
+1. The node connects and sees the Intellibox's traffic and power.
+2. A loco driven from the Intellibox's own controls appears in the loco register (L-Q8).
+3. `--transfer-loco <address> --to <node> --speed 0` takes it on the Intellibox (L-Q7).
+4. Releasing it leaves the Intellibox's format for the loco unchanged (the known bug in §4).
 
 ## 7. Open questions
 
 | # | Question | How it will be answered |
 | --- | --- | --- |
-| L-Q1 | How does the Intellibox Basic signal a short on LocoNet: `OPC_GPOFF`, the `TRK` byte, or something else? | Record in stage 2 |
+| L-Q1 | How does the Intellibox signal a short on LocoNet: `OPC_GPOFF`, the `TRK` byte, or something else? | Record in stage 2 |
 | L-Q2 | Do real devices encode the fast clock minutes and hours exactly as the PE describes? | Partly answered: Rocrail and JMRI store minutes as `(255 - (60 - m)) & 0x7F` and hours as `(256 - (24 - h)) & 0x7F`, which is not what the PE text says. Check the Intellibox in stage 2 |
-| L-Q3 | Functions above F8 are later LocoNet extensions not in the PE. Which does the Intellibox use? | Record in stage 2 |
-| L-Q4 | Which LocoNet USB interface is used, and does it need a specific baud rate or flow control? | Stage 2 setup |
+| L-Q3 | Functions above F8 are later LocoNet extensions not in the PE. Which does the Intellibox use? | Partly answered: Uhlenbrock sends F9 to F12 with `0xA3` and higher functions with `0xD4` (as JMRI decodes them); Hive-Rail ignores both so far. Record in stage 2 |
+| L-Q4 | Which LocoNet USB interface is used, and does it need a specific baud rate or flow control? | Answered: the Intellibox I's own RS232 port in LocoNet mode, 19200 baud with RTS/CTS (§1, Serial interfaces) |
 | L-Q5 | Can a Z21 in LocoNet slave mode still drive its own track? | Test with a real Z21 |
 | L-Q6 | Do any clusters feed boosters over LocoNet RailSync? | Ask participants |
 | L-Q7 | Does an Intellibox or Digitrax central answer a new `OPC_LOCO_ADR` with a free slot, as the PE says, and take a loco it has never seen with the right track format? | Test a transfer in stage 2 |
+| L-Q8 | Does the Intellibox put the speed and functions set on its own controls on LocoNet? If not, the loco register cannot follow locos driven from the Intellibox | Stage 2: turn the Intellibox's knob and watch the log |
+| L-Q9 | Does the Intellibox I (65000) keep a LocoNet fast clock? Uhlenbrock lists the model clock for the Intellibox II and later only | Check its menu in stage 2 |

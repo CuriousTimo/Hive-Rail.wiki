@@ -28,10 +28,16 @@ flowchart LR
 ## 2. Connection
 
 ```sh
-hive-rail --mode node --session bench --id mac --rocnet-address 101 --dccex /dev/cu.usbserial-0001   # macOS
-hive-rail --mode node --session bench --id pi --rocnet-address 105 --dccex /dev/ttyUSB0              # Linux
-hive-rail.exe --mode node --session bench --id win --rocnet-address 102 --dccex COM3                 # Windows
-hive-rail --mode node --session bench --id mac --rocnet-address 101 --dccex 192.168.4.1:2560         # WiFi
+hive-rail --mode node --session bench --id MacBook --rocnet-address 101 --dccex /dev/cu.usbserial-0001    # macOS
+hive-rail --mode node --session bench --id RaspberryPi --rocnet-address 105 --dccex /dev/ttyUSB0           # Linux
+hive-rail.exe --mode node --session bench --id Windows --rocnet-address 102 --dccex COM3                   # Windows
+hive-rail --mode node --session bench --id MacBook --rocnet-address 101 --dccex 192.168.4.1:2560          # WiFi
+```
+
+The same from a config file, with the options in `examples/config/dccex-serial.toml` or `examples/config/dccex-wifi.toml` (see [the node file](Module-and-Layout-Files#4-the-node-file)):
+
+```sh
+hive-rail --config examples/config/dccex-serial.toml
 ```
 
 Give every node its own `--rocnet-address`; the default (100) is only safe for a single node.

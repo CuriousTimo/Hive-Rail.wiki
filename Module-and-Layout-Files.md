@@ -1,4 +1,4 @@
-> **Status:** design draft for review. This page proposes how module owners describe their modules and how a FREMO meeting's layout is built from those descriptions, including the routes for a route planner. It replaces the single `module_profile.json` of [Architecture §3.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#31-static-profile-module_profilejson) with three files. Nothing on this page is implemented yet.
+> **Status:** design draft for review. This page proposes how module owners describe their modules and how a FREMO meeting's layout is built from those descriptions, including the routes for a route planner. It replaces the single `module_profile.json` of [Architecture §3.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#31-static-profile-module_profilejson) with three files. Implemented (2026-10-29): the first part of the node file, as a TOML config file (§4). The module and layout files are not implemented yet.
 
 **Contents**
 
@@ -244,17 +244,23 @@ The layout decides which modules are transfer modules in use: a module is only a
 
 ## 4. The node file
 
-```json
-{
-  "schema_version": 2,
-  "node_id": "MacBook",
-  "rocnet_id": 101,
-  "command_station": { "type": "dccex", "address": "/dev/cu.usbserial-0001" },
-  "loconet": { "type": "tcp", "port": 1234, "slots": "external" }
-}
+**Implemented (2026-10-29)** as a TOML config file, read with `--config <file.toml>`. TOML rather than JSON, because the node owner edits this file by hand and needs comments (which Intellibox settings, why the fast clock is off), and TOML has no commas or indentation to get wrong:
+
+```toml
+mode = "node"
+session = "bench"
+id = "MacBook"
+rocnet-address = 101
+dccex = "/dev/cu.usbserial-0001"
+
+[loconet]
+tcp = 1234
+tcp-slots = "external"
 ```
 
-Most of this is what the node takes as command-line options today (`--id`, `--rocnet-address`, `--dccex`, `--loconet-tcp`, `--loconet-tcp-slots`).
+Each key is a command line flag without its dashes, and a table is a flag prefix: `tcp = 1234` under `[loconet]` is `--loconet-tcp 1234`. `true` and `false` switch an option on or off. So every option of the node and the dispatcher works in the file without a schema of its own, and options given on the command line win over the file: one file can serve several nodes (`--config bench.toml --id MacBook-2`). The repository's `examples/config/` holds a reference with every option and its default, and one file each for an Intellibox I, DCC-EX over USB serial, DCC-EX over WiFi and the dispatcher screen.
+
+Still to come, with the module and layout files: a schema version, the session coming from the layout file instead of the node file, and the checksum the layout file keeps of each node file (§5).
 
 ## 5. The layout file
 
@@ -370,6 +376,7 @@ The editor uses the same checks as §8 for one module (track that ends nowhere, 
 
 | Step | Roadmap |
 | --- | --- |
+| Node file as a TOML config file (`--config`) | 1.7, done |
 | Module, node and layout file schemas (version 2), loader and checks, with the current version 1 profile still read | 1.1 to 1.3 |
 | Binding confirmation against the plan | 1.4 |
 | Topology graph and routes | 1.5 |
