@@ -1,0 +1,134 @@
+> **Status:** first driver implemented (2026-10-29) and tested against DCC-EX v5.6.6 on an ESP32 with an OLED and **no motor shield**. Protocol facts come from the public [DCC-EX command reference](https://dcc-ex.com/reference/software/command-summary-consolidated.html) and the [EX-CommandStation source](https://github.com/DCC-EX/CommandStation-EX) (GPLv3). Hive-Rail implements the text protocol and copies no DCC-EX code.
+
+**Contents**
+
+1. [Role](#1-role)
+2. [Connection](#2-connection)
+3. [Commands and replies](#3-commands-and-replies)
+4. [Short circuits](#4-short-circuits)
+5. [Fast clock](#5-fast-clock)
+6. [Recorded transcripts](#6-recorded-transcripts)
+7. [Not yet implemented](#7-not-yet-implemented)
+8. [Open questions](#8-open-questions)
+
+---
+
+## 1. Role
+
+DCC-EX is the expected command station in most clusters (decision R8 in [RocNet on the Mesh](RocNet-on-the-Mesh)). The node drives it directly: a node started with `--dccex` follows the real command station's power state instead of the simulated one, and passes the Hive-Rail fast clock to it.
+
+```mermaid
+flowchart LR
+    MESH["Mesh<br/>RocNet over Zenoh"] <--> NODE["Hive-Rail node"]
+    RR["Rocrail / JMRI"] <-->|"LocoNet over TCP"| NODE
+    NODE <-->|"USB serial 115200<br/>or WiFi TCP 2560"| DCCEX["DCC-EX<br/>EX-CommandStation"]
+    DCCEX -->|"DCC"| TRACK["District track"]
+```
+
+## 2. Connection
+
+```sh
+hive-rail --mode node --session bench --id mac --dccex /dev/cu.usbserial-0001   # macOS
+hive-rail --mode node --session bench --id pi --dccex /dev/ttyUSB0              # Linux
+hive-rail.exe --mode node --session bench --id win --dccex COM3                 # Windows
+hive-rail --mode node --session bench --id mac --dccex 192.168.4.1:2560         # WiFi
+```
+
+- A target with a colon is TCP; anything else is a serial port at 115200 baud, 8N1.
+- **Opening the serial port resets an ESP32** (and most Arduinos). DCC-EX boots with track power off and reports `<p0>`; the node then shows the district as `OFF`.
+- After connecting, the node sends `<s>` to read the version and power state.
+- The driver reconnects every 2 s. While DCC-EX is unreachable the district is `UNKNOWN` (RocNet status: power off), and every node shows it.
+- An ESP32 also runs its own WiFi access point (`DCCEX_xxxxxx`, `192.168.4.1`) with a command server on port 2560.
+
+## 3. Commands and replies
+
+| Purpose | Node sends | DCC-EX replies |
+| --- | --- | --- |
+| Status | `<s>` | `<iDCC-EX V-5.6.6 / ESP32 / No shield at all G-…>` and `<p0>` / `<p1>` |
+| Power on / off | `<1>` / `<0>` | `<p1>` / `<p0>`, also `<p1 A>` per track and `<p1 MAIN>`. **No reply when no motor shield is configured** |
+| District emergency stop | `<!>` | none; DCC-EX sends a broadcast emergency-stop packet. Track power stays on |
+| Fast clock | `<JC minutes rate>` | `<jC minutes rate>` |
+
+DCC-EX broadcasts `<p…>` on every power change, also when a WiThrottle or another client switched it. The node follows the overall `<p0>`/`<p1>`; a `<p1>` during an emergency stop does not end the stop.
+
+Other frames:
+
+- `<* … *>` diagnostics may span several lines and contain `>`; only `*>` ends them.
+- `<@ row col "text">` is text for the command station's own display; the node does not log it.
+
+How power requests map:
+
+| Request (dashboard, LocoNet, global stop) | DCC-EX |
+| --- | --- |
+| Power on (`1`, `OPC_GPON`) | `<1>` |
+| Power off (`0`, `OPC_GPOFF`) | `<0>` |
+| Emergency stop (`h`, `OPC_IDLE`, global `E`) | `<!>` |
+
+## 4. Short circuits
+
+From the EX-CommandStation motor driver source: an overload is **not** reported as `<p0>`. DCC-EX cuts the affected track itself and writes a diagnostic:
+
+```text
+<* TRACK A POWER OVERLOAD 3200mA (max 2000mA) detected after 100ms. Pause 40ms *>
+<* TRACK A FAULT PIN detected after 2ms. Pause 80ms) *>
+```
+
+It retries on its own: the pause starts at 40 ms and doubles up to 10 s. When the current is normal again:
+
+```text
+<* TRACK A NORMAL (after 20ms/45ms) 120mA *>
+```
+
+The node maps these as:
+
+| DCC-EX | District state | Also |
+| --- | --- | --- |
+| `POWER OVERLOAD` or `FAULT PIN` | `SHORT` | status event to every node, `OPC_GPOFF` to local LocoNet clients |
+| `NORMAL` after a short | `ON` | DCC-EX restored power itself |
+| `<p0>` not requested | `OFF` | reported as a change by DCC-EX |
+
+This refines [Architecture §7.2](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#72-dcc-ex-short-circuit-detection): for DCC-EX 5.6 the short token is known, and "unexpected power loss" alone would miss it. The overload messages are taken from the source and **not yet recorded from real hardware**; that needs a motor shield (roadmap 0.2).
+
+## 5. Fast clock
+
+DCC-EX does not run a clock. `<JC minutes rate>` only stores the time, shows it on the OLED (`Time 06:15 (4)`), tells WiThrottle clients and EX-RAIL, and replies `<jC minutes rate>`. The node sends `<JC>` on every fast minute and every clock change of the Hive-Rail clock ([RocNet on the Mesh §7](RocNet-on-the-Mesh#7-fast-clock)), with rate 0 while paused.
+
+## 6. Recorded transcripts
+
+Recorded on 2026-10-29 from DCC-EX v5.6.6 (`G-master-202609231425Z`) on an ESP32 with an SSD1306 OLED and no motor shield. The boot output is the replay test in `src/dccex.rs`.
+
+```text
+<* License GPLv3 fsf.org (c) dcc-ex.com *>
+<* Scanning I2C bus for devices...
+   I2CManager: Using Wire library
+  Device found at 0x3C, OLED Display or HMC583L Magnetometer?
+*>
+<* 128x64 OLED display configured on I2C:0x3c *>
+<* Wifi in AP mode *>
+<* Server will be started on port 2560 *>
+<iDCC-EX V-5.6.6 / ESP32 / No shield at all G-master-202609231425Z>
+<p0>
+
+> <1>                      (no reply: no tracks without a motor shield)
+> <JC 375 4>
+<* New DCC queue slot type=0 length=5 loco=0 q1=0 q2=0 created=0 *>
+<@ 0 6 "Time 06:15 (4)">
+<jC 375 4>
+> <!>
+<* New DCC queue slot type=6 length=3 loco=0 q1=0 q2=1 created=1 *>
+```
+
+## 7. Not yet implemented
+
+- Loco speed and functions (`<t>`, `<F>`), accessories (`<a>`), loco forget (`<->`): roadmap 4.6.
+- Current readings (`<JI>`) for the dashboard.
+- Track manager configuration (`<=>`); the node uses DCC-EX's own configuration.
+- Programming track: always local, never on the mesh.
+
+## 8. Open questions
+
+| # | Question | How it will be answered |
+| --- | --- | --- |
+| D-Q1 | Do the overload messages on real hardware match the source, per shield? | Record a real trip with a motor shield (roadmap 0.2) |
+| D-Q2 | Should the node switch only `MAIN` (`<1 MAIN>`) so a local programming track stays independent? | Decide when a shield with a programming track is in use |
+| D-Q3 | Does resetting the ESP32 on connect cause problems at a meeting (power drops when the node restarts)? | Test with a real district; consider disabling DTR reset |

@@ -17,15 +17,16 @@
 13. [Design decisions](#13-design-decisions)
 14. [Open questions](#14-open-questions)
 
-**Implementation status (2026-10-28):**
+**Implementation status (2026-10-29):**
 
 | Part | State |
 | --- | --- |
 | District power on/off/halt, global emergency stop, short reporting (6) | Done, simulated command station; tested with Rocrail over LocoNet TCP |
-| Fast clock on `rn/ck`, clock master sync, LocoNet slot 123 output (7) | Done; tested between two nodes. Rocrail following the clock is not yet tested |
+| Fast clock on `rn/ck`, clock master sync, LocoNet slot 123 and DCC-EX `<JC>` output (7) | Done; tested between two nodes and with DCC-EX. Rocrail does not follow the LocoNet clock (§7) |
 | Dashboard and decoded RocNet/LocoNet log (11) | Partly done |
 | LocoNet over TCP (text and binary clients) | Done, see [LocoNet Adapter](LocoNet-Adapter) |
-| RocNet UDP adapter, loco commands, points and sensors, DCC-EX driver | Not started |
+| DCC-EX driver: power, emergency stop, shorts, fast clock | Done, tested on an ESP32 without motor shield, see [DCC-EX Adapter](DCC-EX-Adapter) |
+| RocNet UDP adapter, loco commands, points and sensors | Not started |
 
 ---
 
@@ -243,6 +244,13 @@ RocNet group 7 carries the clock: action 1 `set`, action 2 `sync`, with data yea
 - **Divider** is used as the rate (1 to 60). A divider of 0 means paused, matching LocoNet's rate 0; RocNet does not define a pause.
 - **Towards local equipment:** every node writes LocoNet slot 123 (`OPC_WR_SL_DATA`, setter ID `7F 7E`) to its own LocoNet clients on each fast minute and on every change, so Rocrail, the central and FREDs show the same time ([LocoNet Adapter](LocoNet-Adapter)). Later: `sync` on a local RocNet network.
 - **Clock writes from LocoNet are ignored** and reported once per client: Rocrail or JMRI must have their own clock sync to LocoNet turned off.
+- **DCC-EX** gets `<JC minutes rate>` on every fast minute and shows it on its display ([DCC-EX Adapter](DCC-EX-Adapter#5-fast-clock)).
+
+**Tested with Rocrail (2026-10-28), LocoNet over TCP with Rocrail's slot server on:**
+
+- With its LocoNet clock sync on, Rocrail reads slot 123 every real minute, ignores what it reads and writes its own time. Rocrail's slot server does store Hive-Rail's writes in between.
+- After switching Rocrail's clock sync off, the writes stopped: Hive-Rail is then the only clock on LocoNet, so throttles and centrals see a steady time.
+- **Rocrail's own clock display does not follow the LocoNet clock**; it keeps its internal time. Showing the Hive-Rail clock in Rocrail is left to the RocNet UDP adapter (group 7), still to be tested.
 
 ```mermaid
 flowchart LR
@@ -279,7 +287,7 @@ Loco commands use command station velocity (action 6) and function (action 7), w
 
 | Adapter | Connects | Translates |
 | --- | --- | --- |
-| DCC-EX | USB serial | RocNet group 1 to DCC-EX text commands; power reports to status events and `Short` |
+| [DCC-EX](DCC-EX-Adapter) | USB serial or WiFi TCP | RocNet group 1 to DCC-EX text commands; power reports to status events and `Short`; fast clock to `<JC>` |
 | [LocoNet](LocoNet-Adapter) | LocoNet central over USB or TCP, module LocoNet devices | LocoNet power, clock, loco, switch and sensor messages to and from RocNet |
 | RocNet UDP | Rocrail and RocNet hardware on the local LAN (`224.0.0.1:4321`) | RocNet frames unchanged, with loop prevention |
 | FRED throttle bus | FRED, Fredi | Deferred ([FRED Throttles](FRED-Throttles-and-the-Distributed-Master)) |

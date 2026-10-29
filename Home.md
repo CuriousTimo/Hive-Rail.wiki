@@ -21,6 +21,7 @@ flowchart LR
 
 - [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap
 - [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, district power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
+- [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
 - [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay (after the simulator)
 - [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master): **deferred**. FRED/Fredi walk-around support with distributed throttle slots and dispatch
@@ -29,7 +30,8 @@ flowchart LR
 ## Current focus
 
 1. **Done:** power on/off per district, a global emergency stop, and every district's power and short circuits shown on all nodes
-2. **Done in software:** one fast clock commanded by Hive-Rail, shown on every node and written to LocoNet slot 123 for Rocrail and centrals
+2. **Done in software:** one fast clock commanded by Hive-Rail, shown on every node and written to LocoNet slot 123 and DCC-EX
+4. **Done, without motor shield:** the DCC-EX driver (power, emergency stop, shorts, fast clock), tested on an ESP32
 3. **In progress:** a clear CLI view with decoded RocNet and LocoNet messages
 
-First test setup: Hive-Rail on a MacBook and a Windows PC, with Rocrail connected over LocoNet over TCP (port 1234). Next: Rocrail following the Hive-Rail clock, then a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.
+First test setup: Hive-Rail on a MacBook and a Windows PC, with Rocrail connected over LocoNet over TCP (port 1234). DCC-EX on an ESP32 (no motor shield yet) is connected to the MacBook over USB. Next: Rocrail following the clock through RocNet, then a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.

@@ -1,6 +1,6 @@
 > **Status:** design draft. Every timing value in this document is a starting value to be measured, not a promise. The design must be proven in simulation and on a bench setup before it is used on a layout. It is not production ready.
 >
-> **Related pages:** the mesh protocol, routing, district power, short reporting and the fast clock are specified in [RocNet on the Mesh](RocNet-on-the-Mesh). LocoNet equipment connects through the [LocoNet Adapter](LocoNet-Adapter). FRED/Fredi support is deferred: [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master). The boundary handoff is specified in the [Transition Zone Specification](Transition-Zone-Specification). Where they differ from this page, those pages are newer.
+> **Related pages:** the mesh protocol, routing, district power, short reporting and the fast clock are specified in [RocNet on the Mesh](RocNet-on-the-Mesh). DCC-EX is driven as described in [DCC-EX Adapter](DCC-EX-Adapter). LocoNet equipment connects through the [LocoNet Adapter](LocoNet-Adapter). FRED/Fredi support is deferred: [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master). The boundary handoff is specified in the [Transition Zone Specification](Transition-Zone-Specification). Where they differ from this page, those pages are newer.
 
 **Contents**
 
@@ -505,6 +505,8 @@ pub trait CommandStationDriver: Send + Sync {
 ```
 
 ### 7.2 DCC-EX short-circuit detection
+
+> **Update (2026-10-29):** for DCC-EX 5.6 the overload token is known from the source: `<* TRACK A POWER OVERLOAD … *>`, followed by automatic retries, and **no** `<p0>`. Layer 3 alone would miss it. The implemented driver is described in [DCC-EX Adapter §4](DCC-EX-Adapter#4-short-circuits); a real trip is still to be recorded.
 
 The spec does not hard-code one token for "overcurrent", because the exact output depends on the DCC-EX version and shield, and has not been recorded yet (open question O2). The driver detects a short circuit in layers:
 
