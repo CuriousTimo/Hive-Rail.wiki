@@ -1,6 +1,6 @@
 > **Note:** two parts of this page are superseded. §6.6 describes layout-wide power: power is per district ([RocNet on the Mesh §6](RocNet-on-the-Mesh#6-district-power-emergency-stop-and-short-circuits), decision R10). The fast clock is set by Hive-Rail, not Rocrail ([RocNet on the Mesh §7](RocNet-on-the-Mesh#7-fast-clock), decision R11).
 
-> **Status: started (2026-10-29).** The [Hive-Rail Node Board](Hive-Rail-Node-Board) removes the slot master conflict: its LocoNet is driven only by a LocoNet buffer, so Hive-Rail is the only slot master on each module's LocoNet. The **mesh-wide throttle slot table** is implemented (§14). The rest of this page is the design for what follows.
+> **Status: started (2026-10-29).** The [Hive-Rail Node Board](Hive-Rail-Node-Board) removes the slot master conflict: its LocoNet is driven only by a LocoNet buffer, so Hive-Rail is the only slot master on each module's LocoNet. The **loco register** with layout-wide throttle numbers, and the translation of Rocrail's or a central's own slots, are implemented (§14). The rest of this page is the design for what follows; dispatch is the next step.
 >
 > **Superseded parts:** loco commands, power, clock and device routing now travel as RocNet frames (see [RocNet on the Mesh](RocNet-on-the-Mesh)); the Zenoh keys in §5.1 for those are replaced by the `rn/...` keys there. LocoNet framing and opcodes are in the [LocoNet Adapter](LocoNet-Adapter). What remains specific to this page: the throttle bus cabling rule, throttle slots, dispatch, purge and reconnecting a FRED.
 >
@@ -585,41 +585,52 @@ Still open:
 | L10 | Functions above F8 and long-address details are later LocoNet extensions not in the PE. Which do FREDs, Fredis and Rocrail use? | Record traffic in stage 1 and 2 |
 | L11 | How long can a FRED stay unplugged before its slot is purged and it must log on again? Is 200 s enough for walk-around operation? | Ask operators, make the purge time configurable |
 
-## 14. The node board solution and the mesh-wide slot table
+## 14. The node board solution and the loco register
 
 **Why the node board solves the slot master conflict.** A FRED answers to whichever slot master is on its LocoNet wire, and a LocoNet central cannot switch its slot master off (§2). On the node board, DCC-EX does not speak LocoNet at all: it is the command station over its own serial or WiFi link. The board's LocoNet-T is driven only by the LocoNet buffer, so **Hive-Rail is the only slot master on that wire**. The board's LocoNet-T is the "throttle bus" of §2, without extra hardware. Modules with a LocoNet central keep the original problem; for them §2 still applies.
 
+**What a FRED does** (LocoNet PE §3.2.1 and the [FREMO FRED manual](https://fremodcc.sourceforge.net/diy/fred/manual.en.html)):
+
+- A FRED **cannot select a loco**. A loco is selected and **dispatched** on another throttle (on a DT100: SEL/SET, then MODE/DISP: a slot move to slot 0), and the FRED takes it with EMERGENCY STOP plus F0, F1 or F2 (a slot move from slot 0). It remembers that **slot number**, not the address.
+- **Plugged in again**, it requests the status of its old slot and keeps it only if status, speed and functions **exactly match** its memory; otherwise it assumes the slot was purged. LEDs: flashing yellow = a loco is allocated after plugging in, green = reconnect successful, red = no loco assigned (dispatch again). A FRED with an analog knob also compares the knob with the current speed and flashes green ("turn to zero") until they match; a newer FREDI with a rotary encoder needs no such step.
+- A central purges a slot after about 200 s without activity, or turns it COMMON.
+
+So on a throttle bus the slot numbers must be **layout-wide** and answered with the loco's **current** state. Connections with their own slot master (Rocrail, a central) ask by address (`OPC_LOCO_ADR`), so their slots stay theirs and are translated (§4: throttle slots versus command station slots).
+
 **A FREMO session with node boards:**
 
-1. **Dispatch.** At module A an operator takes loco 1234 on the FRED. Hive-Rail assigns slot 7; that slot belongs to the whole layout.
-2. **Driving.** The FRED's speed for slot 7 goes into A's LocoNet. Hive-Rail looks up slot 7, finds loco 1234, and sends the speed to the district that holds the train (8.4 in the README roadmap).
+1. **Dispatch.** The dispatcher (Rocrail, a DT100 or another throttle) dispatches loco 1234; at module A the FRED takes it and gets throttle number 7, which belongs to the whole layout.
+2. **Driving.** The FRED's speed for throttle 7 goes into A's LocoNet. Hive-Rail looks up throttle 7, finds loco 1234, and sends the speed to the district that holds the train (README 8.4).
 3. **District change.** The transition zone hands the loco from A's command station to B's. The FRED does not notice.
 4. **Unplug and walk.** The train keeps running at its last speed; LocoNet throttles are exempt from the dead-man timeout.
-5. **Plug in at module C.** The FRED asks for slot 7 again (L1); Hive-Rail at C finds slot 7 in the shared table and answers with loco 1234 and its current state, so the FRED keeps it.
+5. **Plug in at module C.** The FRED asks for slot 7 again; Hive-Rail at C finds throttle 7 in the register and answers with loco 1234 and its current state, so the FRED keeps it.
 
 **Implemented (2026-10-29), `src/locos.rs`:**
 
-- Every node keeps a copy of the slot table: slot, loco address, status, speed, direction and F0 to F4, a version, and the node whose LocoNet drives the slot. Changes go out on `hive/{session}/slots/update`; the higher version wins, ties go to the higher node id.
-- **One allocator hands out new slot numbers: the online node with the lowest id**, the same rule as the fast clock master. Another node that gets `OPC_LOCO_ADR` for an unknown loco asks on `hive/{session}/slots/request` and answers its throttle when the slot arrives; it gives up after 2 s and the throttle asks again.
-- A loco that already has a slot gets that slot on every node, without asking the allocator. `OPC_RQ_SL_DATA` for a known slot is answered from the shared table, which is what a re-plugged FRED needs.
-- A node that comes online gets the whole table from the allocator.
-- The dashboard lists each loco under the node whose LocoNet drives it, so a re-plugged FRED moves its loco to the new node.
-- Tested in unit tests (the FREMO session above over three tables) and live with three nodes: slot request from B, slot 1 from the allocator A, re-plug at C answered with loco 1234 at speed 40.
+- **Loco register** (the mesh): every loco by DCC address, with status, speed, direction, F0 to F8, a version, the node whose LocoNet drives it, and its **throttle number** if it is on a throttle bus. Every node keeps a copy; changes go out on `hive/{session}/locos/update`, the higher version wins, ties go to the higher node id. Only addresses and state travel on the mesh, never a local slot number.
+- **Throttle numbers** are handed out by **one allocator, the online node with the lowest id** (the fast clock master too). A node that gets `OPC_LOCO_ADR` on a throttle bus for a loco without a number asks on `hive/{session}/locos/request` and answers its throttle when the number arrives; it gives up after 2 s and the throttle asks again. A loco with a number gets the same number on every node.
+- **Slots per LocoNet connection.** Each connection has a slot owner: `node` (the node answers slot requests with throttle numbers: the board's LocoNet with FREDs, simple throttles, the simulation) or `external` (a slot master on the connection owns the slots: Rocrail's slot server, an Intellibox, a DR5000, a Digitrax station). On an external connection the node answers no slot request; it learns *local slot → loco address* from the slot master's `OPC_SL_RD_DATA` and follows speed, direction and functions by address. Defaults: LocoNet TCP clients `external` (`--loconet-tcp-slots`), the node board's bus `node` (`--loconet-connect-slots`).
+- **Translation between connections.** Slot messages are never passed on as they are, because their numbers belong to one connection. A change on one connection (or from another node) is sent to the other connection in its own numbering: Rocrail's slot 7 and a FRED's throttle 1 for loco 1234 hear each other's speed and functions. Power, switches and sensors are passed on as before.
+- On a `node` connection every real change is answered with the new slot data, and repeated messages publish nothing.
+- A node that comes online gets the whole register from the allocator.
+- The dashboard lists each loco under the node whose LocoNet drives it.
+- **Rocrail and slot servers:** tested on 2026-10-29. With its slot server off, Rocrail sends every function message with only the key just pressed and resends its own state a few seconds later, so functions go off again. It builds function messages from its own slot copy, which only its slot server keeps up to date; replies from Hive-Rail do not change that. Hence the `external` default: Rocrail's slot server on, and Hive-Rail translating.
 
-**Seeing the table (2026-10-29):**
+**Seeing the register:**
 
-- **Dispatcher screen** for the Zugleiter, `--mode dispatcher`: every district, the fast clock, the allocator (★) and the whole slot table, with a sync check per node. It only watches: it says hello on `hive/{session}/observer/hello` and the allocator answers with the table and the clock; it sends no heartbeat, so it is never allocator or clock master.
-- **Sync check:** every node puts an FNV-1a checksum of its copy of the table in its heartbeat. A copy that stays different for more than 2 s is shown as `SLOT TABLE DIFFERS` on the dispatcher and in the node's status line. This also catches the split-brain case below as soon as the mesh joins again.
-- **`--show-slots`** prints the table once, for scripts and remote checks.
-- **JMRI's slot monitor** works against any node over LocoNet TCP: nodes answer `OPC_RQ_SL_DATA` for free slots too.
+- **Dispatcher screen** for the Zugleiter, `--mode dispatcher`: every district, the fast clock, the allocator (★) and the whole loco register, with a sync check per node. It only watches: it says hello on `hive/{session}/observer/hello`; every node answers with its copy of the register (so a late dispatcher gets it even if the allocator cannot answer) and the clock master with the clock. It sends no heartbeat, so it is never allocator or clock master.
+- **Sync check:** every node puts an FNV-1a checksum of its copy of the register in its heartbeat. A copy that stays different for more than 2 s is shown as `LOCO REGISTER DIFFERS` on the dispatcher and in the node's status line. This also catches the split-brain case below as soon as the mesh joins again.
+- **`--show-locos`** prints the register once, for scripts and remote checks.
+- **JMRI's slot monitor** works against a `node` connection: free throttle numbers are answered too.
 
 **Not yet done** (README roadmap 8.2 to 8.6):
 
 | Item | Notes |
 | --- | --- |
-| Dispatch, taking a dispatched loco, purging idle slots | §6, §7.1 |
+| **Dispatch** across connections: a loco dispatched on Rocrail, a DT100 or another throttle, taken by a FRED on any throttle bus (a FRED cannot select a loco) | §6, §7.1. Without it a FRED cannot get a loco on a Hive-Rail throttle bus |
+| Purging idle throttle numbers | Centrals purge after about 200 s or make the slot COMMON; a re-plugged FRED then logs on again |
 | Slot updates for throttles with a display | When a loco changes elsewhere, send `OPC_SL_RD_DATA` on the LocoNet ports where it is driven |
-| Allocation that is safe during a network split | Today one allocator per connected part of the mesh: during a split both halves can hand out the same slot. The slot blocks of §7 prevent that |
+| Throttle numbers that are safe during a network split | Today one allocator per connected part of the mesh: during a split both halves can hand out the same number. The blocks of §7 prevent that |
 | Routing speed and functions to the district that holds the loco | Needs loco commands (README 4.6) and loco ownership (5.1) |
 | Response time with a real FRED through the node board and the network | The PE sets no fixed timeout (L2); measure anyway |
 | Walk-around test with real FREDs and Fredis | Stage 2 hardware |

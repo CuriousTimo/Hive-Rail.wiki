@@ -24,11 +24,11 @@
 | District power on/off/halt, global emergency stop, short reporting (6) | Done, simulated command station; tested with Rocrail over LocoNet TCP |
 | Fast clock on `rn/ck`, clock master sync, LocoNet slot 123 and DCC-EX `<JC>` output (7) | Done; tested between two nodes and with DCC-EX. Rocrail does not follow the LocoNet clock (§7) |
 | Dashboard and decoded RocNet/LocoNet log (11) | Partly done |
-| LocoNet over TCP (text and binary clients), slot master for the district, locos per node in the dashboard | Done, see [LocoNet Adapter](LocoNet-Adapter). Rocrail's slot server must be off |
+| LocoNet over TCP (text and binary clients), locos per node in the dashboard | Done, see [LocoNet Adapter](LocoNet-Adapter). Rocrail's slot server stays on; the node translates its slots |
 | Four-module dual-track simulation with power and short faults | Done: `scripts/simulate-dual-track.sh` |
 | DCC-EX driver: power on MAIN, emergency stop, overload as short, fast clock, unrequested power changes to LocoNet | Done, tested on the 2021 board with DCC-EX 5.6.6, see [DCC-EX Adapter](DCC-EX-Adapter) |
 | [Node board](Hive-Rail-Node-Board) firmware: DCC-EX add-on, buttons, power LED | Step 1 done; LocoNet buffer next |
-| Mesh-wide LocoNet throttle slot table, dispatcher screen (Zugleiter), sync check | Done, see [FRED §14](FRED-Throttles-and-the-Distributed-Master#14-the-node-board-solution-and-the-mesh-wide-slot-table) |
+| Loco register (by address) with layout-wide throttle numbers, slot translation per LocoNet connection, dispatcher screen (Zugleiter), sync check | Done, see [FRED §14](FRED-Throttles-and-the-Distributed-Master#14-the-node-board-solution-and-the-loco-register) |
 | RocNet UDP adapter, loco commands, points and sensors | Not started |
 
 ---
@@ -249,7 +249,7 @@ RocNet group 7 carries the clock: action 1 `set`, action 2 `sync`, with data yea
 - **Clock writes from LocoNet are ignored** and reported once per client: Rocrail or JMRI must have their own clock sync to LocoNet turned off.
 - **DCC-EX** gets `<JC minutes rate>` on every fast minute and shows it on its display ([DCC-EX Adapter](DCC-EX-Adapter#5-fast-clock)).
 
-**Tested with Rocrail (2026-10-28), LocoNet over TCP with Rocrail's slot server on** (before the node became the slot master; the slot server must now be off):
+**Tested with Rocrail (2026-10-28), LocoNet over TCP with Rocrail's slot server on:**
 
 - With its LocoNet clock sync on, Rocrail reads slot 123 every real minute, ignores what it reads and writes its own time. Rocrail's slot server does store Hive-Rail's writes in between.
 - After switching Rocrail's clock sync off, the writes stopped: Hive-Rail is then the only clock on LocoNet, so throttles and centrals see a steady time.

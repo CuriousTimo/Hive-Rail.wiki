@@ -25,7 +25,7 @@ flowchart LR
 - [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
 - [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay (after the simulator)
-- [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master): **deferred**. FRED/Fredi walk-around support with distributed throttle slots and dispatch
+- [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master): **started**. FRED/Fredi walk-around support: loco register and throttle numbers done, dispatch next
 - [RocNet Compatibility Matrix](RocNet-Compatibility-Matrix): carrying local RocNet transports across the mesh
 
 ## Current focus
@@ -34,7 +34,7 @@ flowchart LR
 2. **Done in software:** one fast clock commanded by Hive-Rail, shown on every node and written to LocoNet slot 123 and DCC-EX
 3. **Done:** the DCC-EX driver (power on MAIN, emergency stop, overload as short, fast clock), tested on the 2021 board on USB power
 4. **In progress:** the [Hive-Rail Node Board](Hive-Rail-Node-Board): stock DCC-EX with a Hive-Rail add-on. Done: board definition, stop and go buttons, WS2812 power LED (to be seen with 12 V). Next: the LocoNet buffer
-5. **Done:** the mesh-wide LocoNet throttle slot table, so a FRED keeps its slot on every module, and a **dispatcher screen** for the Zugleiter showing all districts, the clock and the slot table
+5. **Done:** the **loco register** for the whole layout, with throttle numbers so a FRED keeps its loco on every module, translation of Rocrail's or a central's own slots, and a **dispatcher screen** for the Zugleiter showing all districts, the clock and the register. Next: dispatch
 6. **In progress:** a clear CLI view with decoded RocNet and LocoNet messages
 
 **Test setup:** Hive-Rail on a MacBook and a Windows PC, with Rocrail connected over LocoNet over TCP (port 1234). The 2021 "ESP32 LocoNet Command Station" board runs DCC-EX with the Hive-Rail add-on, connected to the MacBook over USB, without 12 V so far. Next: the board on 12 V (LEDs, RailSync, LocoNet), then a LocoNet USB interface with an Intellibox Basic and IntelliSwitch.

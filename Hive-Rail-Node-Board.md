@@ -82,6 +82,8 @@ flowchart LR
 | WiFi or Ethernet | TCP 2560 (`--dccex host:2560`, works now) | TCP 1234, LbServer (standard LocoNet over TCP) |
 | USB | The board's USB serial port (works now) | A **second USB-serial chip** on another ESP32 UART, so the Pi sees two serial ports |
 
+**Implemented (2026-10-29), not yet tested on a powered bus:** `myHiveRailLocoNet.cpp` runs the LocoNet buffer in its own ESP32 task: UART2 at 16 666 baud (RX IO16 not inverted, TX IO17 inverted for the 2N3904, both configurable), waiting for a quiet bus (carrier detect plus priority delay), comparing the echo byte by byte and sending a break on a collision, and an LbServer on TCP 1234 (`SEND` → `RECEIVE` echo to all clients and `SENT OK`, or `SENT ERROR no LocoNet power` / `bus busy`). The OLED shows `LN n` (clients) or `LN off` when the bus line stays low, which means no LocoNet power (the board's 12 V). On the Hive-Rail side, `--loconet-connect <board>[:1234]` is an LbServer client that reconnects by itself and drops the echo of its own messages; the bus's slots belong to the node by default (`--loconet-connect-slots node`), for FREDs.
+
 - **The board is the LbServer server**, because it sits on the bus; Hive-Rail connects as a client (`--loconet-connect host:1234`, to build), as JMRI or Rocrail would. The reverse (board as a client of Hive-Rail's LbServer) would loop: Hive-Rail echoes each message to its sender, and a bus bridge would put it back on the bus.
 - Hive-Rail treats the board's LocoNet like any other LocoNet bus: slot master, power, fast clock and translation to RocNet stay in Hive-Rail. The LbServer client shares its code with the LocoBuffer serial adapter (roadmap 6.2).
 - **Fallback if only one serial link is available:** tunnel LocoNet through DCC-EX's command hook (`myFilter`) as `<U …>`/`<u …>` frames. Not planned unless the PCB ends up with one USB port and no network.
@@ -119,7 +121,7 @@ The add-on drives the 128x64 OLED itself (DCC-EX's `OLED_DRIVER` is left out of 
  06:42            ON         large: fast clock, district power (ON / OFF / STOP / SHORT, SHORT blinks)
  fast x4        district
  ─────────────────────────
- Mesh 4 nodes     slots ok   or blinking SLOTS !! when the slot tables differ
+ Mesh 4 nodes     locos ok   or blinking LOCOS !! when the loco registers differ
  Loco 1234 ▶ 40        F0    last loco driven on this module (or locos and slots taken)
  IP 192.168.4.1
 ```
@@ -130,7 +132,7 @@ How it works, without changing DCC-EX's files:
 
 - **A HAL device** (`halSetup()`, DCC-EX's `myHal.cpp` hook) gets `_loop()` calls from DCC-EX's main loop. The screen, the status LEDs and the reads of DCC-EX's track state run there, in DCC-EX's own thread. The screen has a frame buffer; one changed 128-byte page is sent per call, about 3 ms at 400 kHz, so DCC-EX's loop is never held up long.
 - **`myFilter()`** sees every command. It answers `<U 0>` with `<u 1>` (the add-on and its protocol), takes Hive-Rail's status line, and copies the fast clock from `<JC minutes rate>`.
-- **Status line from Hive-Rail, once a second:** `<U 1 rocnet nodes locos slots flags address speed dirf>`. DCC-EX accepts at most 9 parameters, so `dirf` packs F0 to F4 (bits 0 to 4) and forward (bit 7); flags are allocator (1), slots in sync (2), emergency stop (4), slots compared (8). Hive-Rail only sends it after the board answered `<U 0>`; a stock DCC-EX answers `<X>` once and gets nothing more. **The status line is also the link heartbeat:** without it for 3 s the screen and LED 2 show the link as lost.
+- **Status line from Hive-Rail, once a second:** `<U 1 rocnet nodes locos slots flags address speed dirf>`. DCC-EX accepts at most 9 parameters, so `dirf` packs F0 to F4 (bits 0 to 4) and forward (bit 7); flags are allocator (1), loco register in sync (2), emergency stop (4), register compared (8). Hive-Rail only sends it after the board answered `<U 0>`; a stock DCC-EX answers `<X>` once and gets nothing more. **The status line is also the link heartbeat:** without it for 3 s the screen and LED 2 show the link as lost.
 - Our own 5x7 font and SSD1306 driver; `HIVE_RAIL_OLED_SH1106` selects the 2-column offset of an SH1106 display.
 
 **LED 2** shows the link: green while Hive-Rail is connected, red blinking when it is lost. LED 1 shows yellow for a district emergency stop, which only Hive-Rail knows.
