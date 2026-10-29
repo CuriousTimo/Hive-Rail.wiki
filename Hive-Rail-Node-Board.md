@@ -104,6 +104,8 @@ Proposal for three RGB LEDs:
 | 2 Hive-Rail link | green connected, red blinking link lost | Board: heartbeat from Hive-Rail |
 | 3 Layout | green all neighbours fine, yellow a neighbour stale or without power, red global stop | Hive-Rail, for example Hive-Rail-specific LocoNet messages over the buffer link |
 
+**LED 1 is implemented (2026-10-29)** in `myHiveRail.cpp`, not yet seen lit: the WS2812s run on the board's +5 V rail, which needs the 12 V supply. Dim green = MAIN on, dim red = off, orange blinking = short (overload), at about 10 % brightness (`LEVEL 26` of 255). The add-on reads the MAIN tracks' power from DCC-EX's track manager every 50 ms and drives the LEDs on RMT channel 6 (DCC-EX uses channels 0 to 3). The firmware boots cleanly with it and DCC generation is unaffected.
+
 **Link lost:** Hive-Rail sends a heartbeat over the link. If the board misses it for about 2 s, it puts the district in a safe state (emergency stop, value to be decided) and shows it on LED 2. LocoNet throttles on the module need Hive-Rail as slot master, so they stop working without the link anyway.
 
 ## 7. District transfer relays and sensor
