@@ -448,7 +448,7 @@ stateDiagram-v2
 
 - A throttle activates a slot with a **null move** (`OPC_MOVE_SLOTS` with source and destination equal).
 - The **dispatch slot is a one-deep stack**: one slot in the whole system is marked as dispatched. Hive-Rail keeps exactly one for the whole mesh.
-- **Purging:** a slot not accessed within the purge time (about 200 s on a Digitrax master) becomes COMMON. It is still refreshed, so the loco keeps running. Throttles are expected to resend their speed about every 100 s to keep their slot. Hive-Rail uses a configurable purge time, 200 s by default.
+- **Purging:** a slot not accessed within the purge time (about 200 s on a Digitrax master) becomes COMMON. It is still refreshed, so the loco keeps running. Throttles are expected to resend their speed about every 100 s to keep their slot; JMRI's throttles do it every 50 s. An Intellibox I purges sooner: an untouched slot becomes IDLE after about 2 minutes (measured on 30 October 2026, see the [LocoNet adapter](LocoNet-Adapter) §4.2), so Hive-Rail keeps the slots it holds on a central alive every 50 s. Hive-Rail as the slot master uses a configurable purge time, 200 s by default.
 
 A throttle slot in use is what the [Architecture](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#6-loco-presence-command-flow-and-lease) calls the loco **lease**. The 2 s dead-man timeout from §6.3 does **not** apply to LocoNet throttles, because an unplugged FRED is normal operation. A loco driven by a LocoNet throttle stops only on an explicit command, an emergency stop, or a fault. Purging never stops a loco.
 
@@ -593,7 +593,7 @@ Still open:
 
 - A FRED **cannot select a loco**. A loco is selected and **dispatched** on another throttle (on a DT100: SEL/SET, then MODE/DISP: a slot move to slot 0), and the FRED takes it with EMERGENCY STOP plus F0, F1 or F2 (a slot move from slot 0). It remembers that **slot number**, not the address.
 - **Plugged in again**, it requests the status of its old slot and keeps it only if status, speed and functions **exactly match** its memory; otherwise it assumes the slot was purged. LEDs: flashing yellow = a loco is allocated after plugging in, green = reconnect successful, red = no loco assigned (dispatch again). A FRED with an analog knob also compares the knob with the current speed and flashes green ("turn to zero") until they match; a newer FREDI with a rotary encoder needs no such step.
-- A central purges a slot after about 200 s without activity, or turns it COMMON.
+- A central purges a slot after about 200 s without activity, or turns it COMMON (an Intellibox I after about 2 minutes, to IDLE).
 
 So on a throttle bus the slot numbers must be **layout-wide** and answered with the loco's **current** state. Connections with their own slot master (Rocrail, a central) ask by address (`OPC_LOCO_ADR`), so their slots stay theirs and are translated (§4: throttle slots versus command station slots).
 

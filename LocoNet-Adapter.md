@@ -1,6 +1,8 @@
 > **Status:** design draft. The LocoNet adapter connects a Hive-Rail node to LocoNet equipment and translates to and from [RocNet on the mesh](RocNet-on-the-Mesh). Protocol facts come from the Digitrax *LocoNet Personal Use Edition 1.0* (PE). The PE is licensed for personal use only, so it is not stored in this repository; this page only summarises what is needed for interoperability.
 >
 > **Implemented (2026-10-28):** the LocoNet codec (validation, stream decoding, decoded log lines), LocoNet over TCP on port 1234 with text (LbServer) and binary clients detected per client, power (GPON, GPOFF, IDLE) for the node's district, and the fast clock written to slot 123. Tested with Rocrail. Each LocoNet connection has a slot owner: `external` (its own slot master, such as Rocrail's slot server, which stays on, or a central; the node follows its slots by loco address and answers no slot requests) or `node` (the node answers `LOCO_ADR`, `MOVE_SLOTS` and `RQ_SL_DATA` with the layout's throttle numbers). A loco entering the district is taken on an external slot master (§4).
+
+> **Added (2026-10-30):** LocoNet over UDP through a GCA101, stage 2 on an Intellibox I (§4.2), taking a loco only after the null move is confirmed and marking its slot with the node's throttle ID, and turnout answers when the node is the command station (§4.3).
 >
 > **Implemented (2026-10-29), not yet tested with a real central:** a **serial LocoNet interface** as the node's bus (`--loconet-serial <port>`): the RS232 port of an Intellibox I (65000) in LocoNet mode, or a LocoBuffer. Defaults 19200 baud with RTS/CTS and an external slot master. `--loconet-fast-clock off` keeps the fast clock off a bus whose central has none. Not yet: switch and sensor translation.
 
@@ -29,7 +31,7 @@ flowchart LR
 
 - The central stays the slot master of its own LocoNet, as today. The node is **one more LocoNet client**: it listens to everything and sends requests like any PC interface.
 - Without FREDs on the mesh, the module LocoNet can stay connected to the central. The cabling rule for FREDs applies only when [FRED support](FRED-Throttles-and-the-Distributed-Master) is added.
-- Transports: a serial LocoNet interface (`--loconet-serial`), a node board's LocoNet buffer (`--loconet-connect`, an LbServer) and LocoNet over TCP for Rocrail and JMRI (`--loconet-tcp`, the LbServer text format with `SEND` / `RECEIVE` lines, or raw binary, port 1234 by default).
+- Transports: a serial LocoNet interface (`--loconet-serial`), LocoNet over UDP multicast through a GCA101 LocoBuffer-UDP (`--loconet-udp`, group 224.0.0.1 port 1235 as Rocrail's LNUDP; one GCA101 per network), a node board's LocoNet buffer (`--loconet-connect`, an LbServer) and LocoNet over TCP for Rocrail and JMRI (`--loconet-tcp`, the LbServer text format with `SEND` / `RECEIVE` lines, or raw binary, port 1234 by default).
 
 ### Serial interfaces
 
@@ -98,16 +100,25 @@ sequenceDiagram
     participant IB as Intellibox
     M->>N: rn/loco/1234 velocity 40
     N->>IB: OPC_LOCO_ADR 1234
-    IB-->>N: SL_RD_DATA slot 17
+    IB-->>N: SL_RD_DATA slot 17 (IDLE or COMMON)
     N->>IB: OPC_MOVE_SLOTS 17 17, null move
+    IB-->>N: SL_RD_DATA slot 17 IN_USE (or LONG_ACK 3A 00: refused)
+    N->>IB: OPC_WR_SL_DATA slot 17 with the node's throttle ID
     N->>IB: OPC_LOCO_SPD slot 17, speed
     N->>M: rn/loco/1234/event velocity 40
-    Note over N,IB: node resends speed about every 100 s<br/>so the central does not purge the slot
+    Note over N,IB: node resends speed every 50 s<br/>so the central does not purge the slot
 ```
 
 When the loco leaves the district, the node releases the slot with `OPC_SLOT_STAT1` set to COMMON: only the busy bits 4 and 5 change to `01`, and the other bits stay as the slot master last reported them, so its speed steps for the loco are kept (`B5 slot 13` for 128 steps, `B5 slot 10` for 28 steps). A COMMON slot is still refreshed, so a train straddling the district border keeps running. Until 2026-10-29 the node sent `B5 slot 03`, which is FREE and forced 128 steps.
 
 The node takes the loco only on a connection whose slots belong to an external slot master (`--loconet-tcp-slots external`, the default). The register leads for a held loco: the slot master's answer to the null move (speed 0) does not overwrite it.
+
+The details, from JMRI's LocoNet code and an Intellibox I (§4.2):
+
+- **Speed only after the confirmation.** The node sends speed and functions once the slot master has confirmed the null move (the slot IN_USE). A refused null move (`LONG_ACK 3A 00`) means another throttle has the slot: a conflict, and nothing is sent to that slot. A slot master that does not answer the null move at all is taken as having accepted it after 2 s. Several open null moves are answered in order, so a refusal, which does not name its slot, belongs to the oldest.
+- **Throttle ID.** After the confirmation the node writes the slot (`OPC_WR_SL_DATA`) with the loco's state and its throttle ID, `H` and its RocNet address (`48 65` for 101), as JMRI marks its slots with its own ID. A slot found IN_USE with the node's own ID, for example after a restart, is carried on without a null move; one with another throttle's ID, or one the node saw a throttle drive, is a conflict.
+- **No answer to `OPC_LOCO_ADR`:** asked again every second, at most 20 times, as JMRI does.
+- **Keep-alive every 50 s**, as JMRI's throttles.
 
 ### 4.1 Tested with Rocrail's slot server
 
@@ -118,7 +129,39 @@ The test tool `--transfer-loco <address> --to <node> [--speed 0-126] [--lights]`
 
 This is a limit of the bench setup, not of the design: in a district the node talks LocoNet to the central itself (Intellibox, Digitrax, Digikeijs, DCC-EX on the node board), and those let any address be called up, as their FREDs need. Rocrail is then a throttle or automation client next to them. To test transfers with Rocrail's slot server, put the locos in Rocrail's loco table first.
 
-### 4.2 Loco addresses
+### 4.2 Tested with an Intellibox I
+
+On 30 October 2026, through a GCA101, with an IB-Switch on the Intellibox's LocoNet:
+
+| Test | The Intellibox |
+| --- | --- |
+| `OPC_LOCO_ADR` 4444, a loco it had never seen | Often `81 7E` (BUSY) first, then a slot: IDLE (`0x20`), 28 steps |
+| Null move on an IDLE or COMMON slot | The slot IN_USE |
+| Null move on an IN_USE slot, also one with the node's own ID | **Refused**, `LONG_ACK 3A 00`; protects its own throttle's loco (loco 3) |
+| `OPC_WR_SL_DATA` with a throttle ID | `LONG_ACK 6F 7F`; the ID is kept, also after a release |
+| Release `B5 slot 10` | COMMON, speed steps and ID kept |
+| Purge | A COMMON or IN_USE slot nobody touches becomes IDLE after about 2 minutes (the PE says 200 s). One that only had a null move stayed IN_USE for over 11 minutes |
+| Keep-alive every 50 s | The held slot stays IN_USE (checked for 6.5 minutes) |
+| District power | Follows `GPON`/`GPOFF` from the node (`TRK` `07`/`06`); answers a `GPON` with its own |
+| Slot 0 | ID bytes `49 42`, "IB" |
+| Its own throttle | Sends `LOCO_SPD` for its slot about every 50 s |
+
+What the IB-Switch and the Intellibox send for turnouts is written up in [How an Uhlenbrock IB-Switch works on LocoNet](https://github.com/CuriousTimo/Arduino-ModelRail/blob/master/Marklin-6040-LocoNet/docs/ib-switch-analysis.md).
+
+### 4.3 Turnouts, with the node as the command station
+
+On a side the node is the slot master of (`node`), it answers for turnouts as the Intellibox does, so an IB-Switch or a Keyboard 6040 on Marklin-6040-LocoNet lights up on a node board with DCC-EX:
+
+| Message | The node answers |
+| --- | --- |
+| `OPC_SW_STATE` (`BC`) | `LONG_ACK 3C 30` closed or `3C 50` thrown, from the last switch command; never switched: thrown |
+| `OPC_SW_REQ` (`B0`) | Nothing when taken; `LONG_ACK 30 00` without track power; the position is remembered either way |
+| `OPC_SW_ACK` (`BD`) | `LONG_ACK 3D 7F`, or `3D 00` without track power |
+| `OPC_SW_REP` (`B1`) output report | Remembered as the position |
+
+With `--dccex`, a switch command taken with track power on also goes to DCC-EX as `<a turnout 1|0>` (closed 1). A Digitrax command station's start-up interrogate (turnouts 1017 to 1020) is ignored, as JMRI does. Only one command station may answer on a bus: the Intellibox or Hive-Rail, never both.
+
+### 4.4 Loco addresses
 
 DCC long addresses run to 10239; addresses above that are reserved. The LocoNet slot data holds 14 bits, so it is not the limit. Four-digit throttles, FREDs among them, and many centrals stop at 9999, so **1 to 9999** is the safe range for a FREMO meeting. Address 0 is the analogue loco and is not used.
 
@@ -148,30 +191,30 @@ flowchart LR
 
 | Opcode | Name | Arguments | Reply | Hive-Rail handling |
 | --- | --- | --- | --- | --- |
-| `0x81` | BUSY | none | none | Ignored |
+| `0x81` | BUSY | none | none | Ignored: the Intellibox sends it before its answer to `LOCO_ADR` or `RQ_SL_DATA`, which follows |
 | `0x82` | GPOFF | none | none | Both ways: RocNet track power off. Unrequested from the central: short suspected |
 | `0x83` | GPON | none | none | Both ways: RocNet track power on |
 | `0x85` | IDLE | none | none | Both ways: RocNet halt |
 | `0xA0` | LOCO_SPD | slot, speed | none | From the central's throttles: RocNet velocity. Sent by the node for locos in its district |
 | `0xA1` | LOCO_DIRF | slot, direction and F0 to F4 | none | As `LOCO_SPD`: RocNet velocity direction and function F0 to F4 |
 | `0xA2` | LOCO_SND | slot, F5 to F8 | none | As `LOCO_SPD`: RocNet function F5 to F8 |
-| `0xB0` | SW_REQ | switch address, direction, on | `B4` only on failure | Both ways: RocNet group 1 switch |
-| `0xB1` | SW_REP | turnout feedback | none | RocNet switch event |
+| `0xB0` | SW_REQ | switch address, direction, on | `B4` only on failure | Both ways: RocNet group 1 switch. Position remembered; as the command station: `B4 30 00` without track power, and `<a>` to DCC-EX |
+| `0xB1` | SW_REP | turnout feedback | none | RocNet switch event; an output report is remembered as the position |
 | `0xB2` | INPUT_REP | sensor address, level | none | RocNet group 8 sensor report |
-| `0xB4` | LONG_ACK | opcode answered, code | none | Read: result of the node's own requests |
+| `0xB4` | LONG_ACK | opcode answered, code | none | Read: result of the node's own requests (`3A 00`: null move refused). Sent as the command station for `BC`, `BD` and a refused `B0` |
 | `0xB5` | SLOT_STAT1 | slot, status | none | Read: keeps the node's view of the central's slots |
 | `0xB6` | CONSIST_FUNC | slot, functions | none | Not used in V1 |
 | `0xB8` | UNLINK_SLOTS | two slots | `E7` | Not used in V1 |
 | `0xB9` | LINK_SLOTS | two slots | `E7` | Not used in V1 |
 | `0xBA` | MOVE_SLOTS | source, destination | `E7` or `B4` | Sent by the node: null move to take a slot it acquired |
 | `0xBB` | RQ_SL_DATA | slot | `E7` | Sent by the node: read a slot, the clock (123) or track status |
-| `0xBC` | SW_STATE | switch address | `B4` | Sent by the node to read a switch state |
-| `0xBD` | SW_ACK | switch address, direction, on | `B4` | As `SW_REQ`, with acknowledge |
+| `0xBC` | SW_STATE | switch address | `B4` | Answered as the command station: `3C 30` closed, `3C 50` thrown |
+| `0xBD` | SW_ACK | switch address, direction, on | `B4` | As `SW_REQ`, with acknowledge: `3D 7F`, or `3D 00` without track power |
 | `0xBF` | LOCO_ADR | address high, address low | `E7` or `B4` fail | Sent by the node to acquire a loco on its central |
 | `0xE5` | PEER_XFER | source, destination, 8 data bytes | none | Local only, logged |
 | `0xE7` | SL_RD_DATA | 10 slot bytes | none | Read: slot data from the central, including `TRK` power status and the clock |
 | `0xED` | IMM_PACKET | raw DCC packet | `B4` | Local only |
-| `0xEF` | WR_SL_DATA | 10 slot bytes | `B4` | Slot 123 clock from the mesh, slot 124 local programming |
+| `0xEF` | WR_SL_DATA | 10 slot bytes | `B4` | Slot 123 clock from the mesh, slot 124 local programming; a taken loco's slot with the node's throttle ID |
 
 ### 5.3 Slot data
 
@@ -226,6 +269,8 @@ flowchart LR
 - Hive-Rail's fast clock appears in Rocrail. The Intellibox I has no model clock as far as known (the Intellibox II and later do), so the config turns the fast clock off on its bus (L-Q9).
 - IntelliSwitch points and outputs are controlled from Rocrail through the mesh.
 
+The first stage 2 run (30 October 2026) used a GCA101 instead of the serial port: the node joined the Intellibox's LocoNet with `--loconet-udp` (`examples/config/gca101.toml`), a simulated second node took part, and `--transfer-loco` moved loco 4444 between them; §4.2 has the results.
+
 First bench steps, with a loco on a short test track and the log kept (`| tee ib-test.log`):
 
 1. The node connects and sees the Intellibox's traffic and power.
@@ -243,6 +288,8 @@ First bench steps, with a loco on a short test track and the log kept (`| tee ib
 | L-Q4 | Which LocoNet USB interface is used, and does it need a specific baud rate or flow control? | Answered: the Intellibox I's own RS232 port in LocoNet mode, 19200 baud with RTS/CTS (§1, Serial interfaces) |
 | L-Q5 | Can a Z21 in LocoNet slave mode still drive its own track? | Test with a real Z21 |
 | L-Q6 | Do any clusters feed boosters over LocoNet RailSync? | Ask participants |
-| L-Q7 | Does an Intellibox or Digitrax central answer a new `OPC_LOCO_ADR` with a free slot, as the PE says, and take a loco it has never seen with the right track format? | Test a transfer in stage 2 |
-| L-Q8 | Does the Intellibox put the speed and functions set on its own controls on LocoNet? If not, the loco register cannot follow locos driven from the Intellibox | Stage 2: turn the Intellibox's knob and watch the log |
-| L-Q9 | Does the Intellibox I (65000) keep a LocoNet fast clock? Uhlenbrock lists the model clock for the Intellibox II and later only | Check its menu in stage 2 |
+| L-Q7 | Does an Intellibox or Digitrax central answer a new `OPC_LOCO_ADR` with a free slot, as the PE says, and take a loco it has never seen with the right track format? | Answered for the Intellibox I: an IDLE slot (BUSY first), 28 steps, and a null move takes it (§4.2). Digitrax still to test |
+| L-Q8 | Does the Intellibox put the speed and functions set on its own controls on LocoNet? If not, the loco register cannot follow locos driven from the Intellibox | Partly answered: it sends `LOCO_SPD` for its throttle's slot about every 50 s, and the node reads the slot then (loco 3 appeared in the register). Turning its knob is still to be watched |
+| L-Q9 | Does the Intellibox I (65000) keep a LocoNet fast clock? Uhlenbrock lists the model clock for the Intellibox II and later only | Answered: no. Slot 123 is an empty slot, and a written valid time is not kept (§4.2) |
+| L-Q10 | Does an Intellibox with the IB-Control firmware work as a throttle on Hive-Rail's slot server? | Test with Hive-Rail as the command station |
+| L-Q11 | Does DCC-EX's `<a turnout 1>` switch a real accessory decoder the right way round for LocoNet's closed? | Test on the node board |
