@@ -75,6 +75,8 @@ sequenceDiagram
 
 B pulses RESET **before** sending `ready`, so `ready` always means the buffer block is fed by A.
 
+**Which train proposes.** The proposal names the loco, so A must know which train is in its edge block. A's train tracking normally knows it; otherwise the loco register, and with more than one candidate the operator ([Architecture §10.3](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#103-identity-at-the-border)). A train driven by hand without a route uses the same path: the edge block sensor starts the handoff, and until B grants it the boundary signal stays at Stop. A train that enters the zone without a grant is fault F6: it is stopped and the zone stays unpowered. After the takeover, B's tracking continues the train in its own block graph with the identity it came with.
+
 ## 5. State machine
 
 The destination node runs one state machine per transition zone. It plugs into the seam state machine of [Architecture §5.2](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#52-handoff-state-machine-per-seam).

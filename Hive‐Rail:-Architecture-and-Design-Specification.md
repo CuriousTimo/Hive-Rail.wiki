@@ -13,6 +13,7 @@
 7. [Command station driver, DCC-EX and actors](#7-command-station-driver-dcc-ex-and-actors)
 8. [QoS, storage, security and observability](#8-qos-storage-security-and-observability)
 9. [Testing, exit criteria, roadmap and open questions](#9-testing-exit-criteria-roadmap-and-open-questions)
+10. [Distributed train tracking](#10-distributed-train-tracking)
 
 ---
 
@@ -20,12 +21,15 @@
 
 Hive-Rail lets every FREMO participant run their own module cluster as an independent node, with no central server, and lets those nodes cooperate on safety and on handing trains from one power district to the next.
 
+At its core it is **distributed train tracking that keeps working until the last mesh node dies** (chapter 10): every node follows the trains of its own district, and every node knows where all trains are.
+
 ### 1.1 What the system does
 
 - Each node serves one power district (command station + booster) and its own sensors and turnouts.
 - Nodes discover each other over Zenoh and announce which ports connect to which neighbours.
 - When a neighbour fails or a short circuit occurs, adjacent nodes set their boundary signals to Stop.
-- A locomotive moves from one district to the next through a transition zone (chapter 5 and the [Transition Zone Specification](Transition-Zone-Specification)).
+- Each node follows the trains in its district block by block, also trains driven by hand without a route, and the whole layout's train picture is replicated on every node (chapter 10).
+- A locomotive moves from one district to the next through a transition zone, taking its identity along (chapter 5 and the [Transition Zone Specification](Transition-Zone-Specification)).
 - Nodes speak RocNet over Zenoh ([RocNet on the Mesh](RocNet-on-the-Mesh)). DCC-EX, LocoNet centrals and Rocrail connect through edge adapters.
 - Each district switches its own power, and a short or power-off in one district never takes the rest of the layout down. Every district's power and short circuits are reported to all nodes, and the whole mesh shares one fast clock.
 - Later: LocoNet throttles (FRED/Fredi) plugged into any module drive their loco wherever it is ([FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master), deferred).
@@ -37,6 +41,7 @@ Hive-Rail lets every FREMO participant run their own module cluster as an indepe
 3. **Two boosters never drive the same rail at the same time** (see 5.1).
 4. **Every number for time or latency is a starting value** that is measured, not guaranteed.
 5. **Everything has one owner.** A loco has one district owner, a seam has one arbiter, a lease has one holder.
+6. **Knowledge outlives nodes.** Every node holds a copy of the whole train picture, but only the owner changes an item, and the owner of a train is the node whose hardware it stands on (10.4).
 
 ### 1.3 Non-goals for V1
 
@@ -420,7 +425,7 @@ Sensor flicker is not a fault. A software debounce filters changes shorter than 
 
 ### 5.5 Loco identity at the seam
 
-Block sensors do not know which loco triggered them. In V1 the source declares the loco: the lease holder (chapter 6) confirms which train is running toward the seam. When more than one candidate is in the approach block, the system holds the signal at Stop and asks the operator. Automatic identification (RailCom, RFID) is an open question (O4).
+Block sensors do not know which loco triggered them. The source names the loco: first from its train tracking (10.2), then from the lease holder and the loco register (chapter 6), which confirm which train is running toward the seam. When more than one candidate is in the approach block, the system holds the signal at Stop and asks the operator. Automatic identification (RailCom, RFID) is an open question (O4). The order is given in 10.3.
 
 ---
 
@@ -436,7 +441,7 @@ Block sensors do not know which loco triggered them. In V1 the source declares t
 
 ### 6.2 District ownership
 
-When an operator puts a loco on the layout, the node that serves that track registers it with the operator action "place loco here" and publishes `hive/{session}/loco/{address}/district`. Ownership only changes through a committed handoff (5.2) or an operator "remove loco" action. If two nodes claim the same loco, that is a duplicate-presence fault: both nodes hold the loco at speed 0 and raise an alarm.
+When an operator puts a loco on the layout, the node that serves that track registers it with the operator action "place loco here" and publishes `hive/{session}/loco/{address}/district`. Ownership only changes through a committed handoff (5.2) or an operator "remove loco" action. The place is a block of the district (10.2), so tracking starts from it. If two nodes claim the same loco, that is a duplicate-presence fault: both nodes hold the loco at speed 0 and raise an alarm.
 
 ### 6.3 Command flow and dead-man timeout
 
@@ -611,6 +616,7 @@ Short-circuit messages must be reliable, so Priority 0 is reliable; its latency 
 - Configuration lives on a small separate writable ext4 partition. The Orange Pi has no EEPROM.
 - Writes are atomic: write to a temporary file in the same directory, `fsync` the file, rename it over the live file, then `fsync` the directory. Keep the previous version as `.bak`.
 - On load, the file is validated (3.2). If validation fails, the node falls back to `.bak` and raises a warning.
+- The train picture (10.4) is saved the same way, so the first node to start after all were off reads the last picture back; the operator confirms it (10.5).
 
 ### 8.3 Security
 
@@ -698,7 +704,8 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | Phase | Content | Gate to the next phase |
 | --- | --- | --- |
 | 0. Bench spike | Record real DCC-EX trip output. Bench-test the transition zone with real decoders. Measure Zenoh liveliness and heartbeat timing on Ethernet and Wi-Fi | O1, O2 and O3 answered and written into this document |
-| 1. Core data | Profile parser, bindings and link status, `petgraph` topology | Unit tests pass; atomic config storage works |
+| 1. Core data | Profile parser with blocks and sensors, bindings and link status, `petgraph` topology | Unit tests pass; atomic config storage works |
+| T. Train tracking | Following trains per district, ghosts, placing, the replicated train picture with block positions, saved to disk (chapter 10) | A train is followed through a simulated district and across a simulated border; the picture survives a node restart |
 | 2. Simulator | Virtual hardware, power model, fault injection, invariants | Invariants run on every event |
 | 3. Mesh and safety | Zenoh integration, heartbeat, default-Stop signals, SafetyActor and HardwareActor | Short-circuit cascade test passes |
 | 4. RocNet mesh | In this order: district power and short reporting; fast clock; clear CLI view with decoded RocNet log; RocNet UDP adapter for Rocrail; loco commands routed to the district owner | Stage 1 software test with Rocrail passes ([RocNet on the Mesh §12](RocNet-on-the-Mesh#12-test-setups)) |
@@ -714,10 +721,94 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | O1 | Does the transfer block with a changeover relay work with real decoders, with and without keep-alive capacitors? What neutral dwell time is needed? | Bench test in phase 0 |
 | O2 | What exactly does the DCC-EX firmware in use print when the booster trips? | Record a real trip, store as a golden transcript |
 | O3 | What are the real liveliness and heartbeat detection times on Ethernet and on Wi-Fi? | Measurement in phase 0 |
-| O4 | How is the loco identified at a seam: operator-declared, RailCom or RFID? | Decide after the first layout tests |
+| O4 | How is the loco identified at a seam: operator-declared, RailCom or RFID? | Train tracking (chapter 10) names it where it can, the operator where it cannot; automatic identification decided after the first layout tests (TT4) |
 | O5 | Does the boundary design comply with the electrical conventions of FREMO for module transitions? | Ask the FREMO technical contacts |
 | O6 | Can an ESP32 speak Zenoh directly (zenoh-pico), or does it need a gateway? | Prototype in phase 6 |
 | O7 | Is an LCC bridge needed for existing LCC hardware? | Decide after the core has been proven |
 
-RocNet questions are listed in [RocNet on the Mesh §14](RocNet-on-the-Mesh#14-open-questions), LocoNet adapter questions in [LocoNet Adapter §7](LocoNet-Adapter#7-open-questions), FRED questions in [FRED Throttles §13](FRED-Throttles-and-the-Distributed-Master#13-open-questions). Transition zone questions (T1 to T4) are listed in the [Transition Zone Specification §10](Transition-Zone-Specification#10-open-questions).
+RocNet questions are listed in [RocNet on the Mesh §14](RocNet-on-the-Mesh#14-open-questions), LocoNet adapter questions in [LocoNet Adapter §7](LocoNet-Adapter#7-open-questions), FRED questions in [FRED Throttles §13](FRED-Throttles-and-the-Distributed-Master#13-open-questions). Transition zone questions (T1 to T4) are listed in the [Transition Zone Specification §10](Transition-Zone-Specification#10-open-questions), train tracking questions (TT1 to TT4) in 10.7.
 
+
+---
+
+## 10. Distributed train tracking
+
+> **Hive-Rail: distributed train tracking that keeps working until the last mesh node dies.**
+
+This chapter is the core idea that the other chapters serve. A layout control program such as Rocrail, iTrain or TrainController tracks trains on one computer that knows the whole track plan. Hive-Rail does the same without that computer: every node tracks the trains of its own district, the mesh shares what they know, and a train carries its identity across a district border. That is why Hive-Rail needs the module profiles (chapter 3): without the track plan of the modules put together in each district, there is nothing to track on.
+
+Status: **design.** The loco register (which loco, which district, speed, direction, functions) is shared across the mesh today; block positions, following and the rest of this chapter are to be built after phase 1 (9.4).
+
+### 10.1 Levels
+
+| Level | Who | Knows |
+| --- | --- | --- |
+| Module | Its profile (`module_profile.json`) | Its blocks, occupancy sensors, turnouts, signals, and its ports to the neighbouring modules |
+| District | The district's node | The block graph of its own modules; follows its own trains block by block (10.2) |
+| Layout | The mesh | Which district borders which (bindings, 3.3, and the topology graph, 7.4); the train picture of the whole layout, replicated on every node (10.4) |
+| Border | The receiving node, as seam arbiter | The handoff (chapter 5): the train's identity, speed, direction and functions go along, and the train continues in the neighbour's block graph |
+
+### 10.2 Following a train within a district
+
+The node follows each train in its district the way layout control programs do (often called train tracking or block following):
+
+1. **Placing.** A train is put on the layout once: an operator places it in a block ("place loco here", 6.2), or a reader identifies it (RailCom, RFID, 10.3). After a restart the saved picture places it again (10.5).
+2. **Following.** When a block becomes occupied next to a block holding a train, the train moves into it if the new block is in the train's direction of travel, reachable over the current turnout positions, and not expected by another train. The old block is freed when its sensor clears. Speed and direction come from the loco register; they confirm that a move into the next block makes sense.
+3. **Ghosts.** Occupancy where no train can have come from is a ghost: the node holds the affected boundary signals at Stop and asks the operator.
+4. **Gaps.** Not every FREMO module has occupancy detection everywhere; only the edge blocks and the transition zone are required (chapter 5). Between two detected blocks a train is "between X and Y" until the next sensor reports it.
+5. **Never guess.** Two trains that could both be the one, trains that split or couple, or a sensor that contradicts the picture: the node does not choose, it asks the operator. A wrong guess must never power a transition block.
+
+A train driven by hand, without a route, is followed the same way. Where a route is set, it only makes the next block known in advance.
+
+### 10.3 Identity at the border
+
+A block sensor does not know which train triggered it (5.5). When the edge block in front of a seam is occupied, the source node names the train, in this order:
+
+1. **The district's tracking** (10.2): the train it followed into the edge block.
+2. **The loco register:** if exactly one loco in the district can be there, it is that one.
+3. **The operator:** with more than one candidate, the boundary signal stays at Stop and the station operator chooses, as a FREMO station reports a train to the next one before it may leave.
+4. **Automatic identification** at the edge block, RailCom or RFID (O4), once available.
+
+A train that enters a seam without a granted handoff is fault F6 (5.3): signals at Stop, alarm, the loco stopped, the transition block unpowered. A manually driven train can therefore never slide onto the neighbour's power unannounced.
+
+Where Rocrail runs and tracks its trains anyway, it may report which loco is in which block over RocNet; the node then uses that as a candidate in step 1 and still checks at the border.
+
+### 10.4 Ownership and replication
+
+1. **Every node holds the whole train picture,** not only its own district's: for each train its loco, district, block (or "between X and Y"), speed, direction and functions, with a version, as the loco register does today with its versions and checksum.
+2. **Only the owner changes a train.** The owner is the node of the district the train physically stands in (6.2): only that node can drive it and only its sensors can move it. Every other copy is read-only. Because the owner is tied to hardware, a network split cannot produce two owners of one train.
+3. **Merging.** When nodes meet again after a split or a restart, the owner's version of a train wins. A node that returns asks the mesh for its district's trains before it reports anything about them.
+4. **Shared roles** that are not tied to hardware, such as the throttle number allocator and the clock master, fail over to another node (lowest online node), and are made safe during a split with blocks per node ([FRED Throttles §7](FRED-Throttles-and-the-Distributed-Master#7-throttle-slot-allocation-without-a-central-server)).
+
+### 10.5 When nodes fail
+
+| Event | What keeps working | What stops, safely |
+| --- | --- | --- |
+| One node dies | Every other node keeps the whole picture, including the dead district's trains at their last known blocks. The other districts track on | The dead district's live tracking. Its neighbours set their boundary signals to Stop and stop locos near the border (F3). DCC-EX on a node board keeps refreshing the district's locos, so trains inside it keep running at their speed |
+| The node comes back | It takes its district's trains from the mesh and continues where it stopped; nobody places them again | Handoffs at its borders until it reports healthy |
+| Network split | Each half tracks its own districts | Seams across the split (signals at Stop); throttle numbers only from each node's own block |
+| All nodes but one die | The last node still holds the whole layout's train picture | Everything that needs another district |
+| All nodes off (end of the day) | With the picture saved on disk (8.2), the first node to start reads it back; the operator confirms | — |
+
+The rule behind the table: **the knowledge survives as long as one node does; live tracking runs wherever a district's node runs; everything that cannot be known fails to Stop.**
+
+### 10.6 What exists, and what is needed
+
+| Part | Status |
+| --- | --- |
+| Loco register: loco, district, speed, direction, functions, replicated with versions and a checksum | Done (FRED design, phase 8.1) |
+| Handoff carrying loco, speed, direction and functions | Designed (chapter 5); `--transfer-loco` tests the register side |
+| Turnout positions | Learned from every LocoNet (`OPC_SW_REQ`, `OPC_SW_ACK`, `OPC_SW_REP`) |
+| Occupancy reports | LocoNet `OPC_INPUT_REP` and RocNet sensor reports are received, not yet assigned to blocks |
+| Module profiles with blocks and sensors, the district graph, the topology between districts | Phase 1 |
+| Following, ghosts, placing, the train picture with block positions | New: after phase 1 |
+| Saving the picture to disk | New: small, can come early |
+
+### 10.7 Open questions
+
+| # | Question | Notes |
+| --- | --- | --- |
+| TT1 | How much occupancy detection do FREMO modules have, and which kinds (current sensing, contacts, IR)? | Ask module owners; decides how often a train is "between X and Y" |
+| TT2 | How are cars without resistor wheelsets, splitting and coupling handled? | The IR beam at the transition zone sees the whole train (5.2); inside a district, the operator confirms |
+| TT3 | Should Rocrail's block reports be used as a tracking source where Rocrail runs? | Only as a candidate; the border check stays |
+| TT4 | Which automatic identification is practical at an edge block: RailCom (DCC-EX, LocoNet RailCom detectors) or RFID? | See O4 |

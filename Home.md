@@ -1,6 +1,8 @@
 Welcome to the Hive-Rail wiki!
 
-Hive-Rail lets FREMO participants run their module clusters as independent power districts, each with its own command station and a small Hive-Rail node, and makes them work together as one layout with no central server. The nodes speak **RocNet over Zenoh**; DCC-EX, LocoNet centrals and Rocrail connect through adapters.
+Hive-Rail lets FREMO participants run their module clusters as independent power districts, each with its own command station and a small Hive-Rail node, and makes them work together as one layout with no central server.
+
+> **Hive-Rail: distributed train tracking that keeps working until the last mesh node dies.** Every node follows the trains of its own district, every node knows where all trains are, and a train takes its identity across each district border. See [Architecture §10](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#10-distributed-train-tracking). The nodes speak **RocNet over Zenoh**; DCC-EX, LocoNet centrals and Rocrail connect through adapters.
 
 ```mermaid
 flowchart LR
@@ -19,7 +21,7 @@ flowchart LR
 
 ## Design documents
 
-- [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap
+- [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap, and **distributed train tracking** (§10), the core idea
 - [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, district power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
 - [Hive-Rail Node Board](Hive-Rail-Node-Board): **concept** for a cheap all-in-one ESP32 board per module: DCC-EX, LocoNet-B and LocoNet-T, relays, buttons and LEDs, with Hive-Rail on a Pi or PC
 - [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
