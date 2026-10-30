@@ -104,7 +104,7 @@ The track is a small graph, not a drawing. Each piece of `track` runs between tw
 - a turnout leg, `W1.trunk`, `W1.straight` or `W1.diverging` (a three-way or slip turnout has more legs, M-Q3);
 - `end`, a buffer stop.
 
-`length_mm` is the track length, which the route planner needs for train lengths and the timetable. On double track, `direction` gives a track's regular running direction under right-hand running, for example `A>B`. A crossing or a more complicated track plan is drawn with the same pieces.
+`length_mm` is the track length, which the route planner needs for train lengths and the timetable. On double track, `direction` gives a track's regular running direction under right-hand running, for example `A>B`. On the open line (a module without points) it binds: routes run there only in that direction. In a station a train may run against it, to reach a platform or to turn back. A crossing or a more complicated track plan is drawn with the same pieces.
 
 ### 3.3 Stations
 
@@ -272,6 +272,27 @@ Buildings with lights and level crossings make a module come alive, and the disp
 - The geometry (§3.6) can draw them: `buildings` gives each building's outline by id, `roads` a polyline per road, for example straight across the module at the crossing.
 - Lights and barriers are LocoNet switch addresses (`OPC_SW_REQ`), the crossing sensors LocoNet sensor addresses (`OPC_INPUT_REP`), so they never clash with each other (§8).
 
+### 3.11 Signals and routes
+
+A signal is a device of type `signal` on a track, facing the trains of one running direction. It guards the exit of its track piece: beyond it begins the next **section**, up to the next signal.
+
+```json
+"devices": [
+  { "id": "sig_a1", "type": "signal", "bus": "loconet", "address": 121, "track": "1",  "at_mm": 1080, "for": "A>B", "aspects": ["red", "green"] },
+  { "id": "sig_ae", "type": "signal", "bus": "loconet", "address": 125, "track": "2b", "at_mm": 70,   "for": "B>A", "aspects": ["red", "yellow", "green"] }
+]
+```
+
+- **Aspects.** A two-aspect signal (`["red", "green"]`) takes one LocoNet switch address: thrown is red, closed is green. A three-aspect signal (`["red", "yellow", "green"]`) takes two: its address and the next one, as signal decoders pair them. The address check counts both (§8). Without `aspects`, a signal has two.
+- **Where.** `at_mm` is measured from the track's `from` end, like a sensor. The signal stands on the right of the track in its direction, on the platform between two station tracks. Put it on a straight part of the track, before the points it guards.
+- **Routes.** A train reserves its way to the next destination one section at a time, all or nothing. A section is reserved only when no other train stands on it or holds it, and its points are set as it is reserved. A train holds at most two signals cleared ahead of it, so it never blocks a station throat it is still far from. Pieces behind the train are released once it has left them.
+- **Aspect.** A signal shows green while a train holds the section beyond it, and red otherwise. It turns red again once the train has passed. A three-aspect signal shows yellow when the next signal on the way is red or the way ends at the destination.
+- **Stop.** A train whose next section is taken halts just before the red signal and waits until the section is free.
+
+The web view draws reserved track in yellow and each signal with its lit lamp. The simulator (`--simulate-layout`, `--web-sim`) works this way. On a layout, the district nodes will set the signals they own over LocoNet.
+
+The transfer block at a district border (§3.7) shows which district feeds it. The sending district feeds it while a train comes in and still stands on the sending side. The receiving district takes over once the train is fully inside and the sending side is clear. The block goes back to the sending district when it is free. The web view gives each district a colour and draws the transfer block in the colour of the district feeding it, named beside it.
+
 ## 4. The node file
 
 **Implemented (2026-10-29)** as a TOML config file, read with `--config <file.toml>`. TOML rather than JSON, because the node owner edits this file by hand and needs comments (which Intellibox settings, why the fast clock is off), and TOML has no commas or indentation to get wrong:
@@ -360,6 +381,7 @@ Additions from the implementation:
 | Check | Error or warning |
 | --- | --- |
 | **A district border carries more than single or double track** | Error: only standard single or double track may cross between districts. Points, sidings and stations stay inside a district |
+| A three-aspect signal | Takes its address and the next one (§3.11); both count in the address check |
 | Two LocoNet devices share an address | Only within one address space: LocoNet sensors (`OPC_INPUT_REP`: occupancy, sensors, buttons, transponders) and LocoNet switches and outputs (`OPC_SW_REQ`) are separate, so sensor 21 and turnout 21 do not clash |
 | A module file changed since the layout was made | The checksum is a 64-bit FNV-1a hash of the file, 16 hex digits; `--check-layout` prints it for each module. A change check, not a security measure |
 
