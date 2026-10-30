@@ -1,4 +1,4 @@
-> **Status:** design draft for review. This page proposes how module owners describe their modules and how a FREMO meeting's layout is built from those descriptions, including the routes for a route planner. It replaces the single `module_profile.json` of [Architecture §3.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#31-static-profile-module_profilejson) with three files. Implemented (2026-10-29): the first part of the node file, as a TOML config file (§4). The module and layout files are not implemented yet.
+> **Status:** design draft for review. This page proposes how module owners describe their modules and how a FREMO meeting's layout is built from those descriptions, including the routes for a route planner. It replaces the single `module_profile.json` of [Architecture §3.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#31-static-profile-module_profilejson) with three files. Implemented (2026-10-29): the first part of the node file, as a TOML config file (§4). Implemented (2026-10-30): the module and layout files (schema version 2), their loader and the checks of §8, with `hive-rail --check-layout <layout.json>`, and an example meeting in the repository's `examples/layout/` (double track, a station with a passing siding, two districts). The workflow of §9 (library, district file, publishing and locking) is design.
 
 **Contents**
 
@@ -325,13 +325,51 @@ Hive-Rail checks the files when the planning team loads them, so problems are fo
 
 The address check is the one FREMO meetings feel most: every owner numbers from 1, and LocoNet devices report the address they are set to, so Hive-Rail cannot shift them. Within one district the planning team has to resolve clashes; across districts the same address is fine, because each district has its own bus.
 
+Additions from the implementation:
+
+| Check | Error or warning |
+| --- | --- |
+| **A district border carries more than single or double track** | Error: only standard single or double track may cross between districts. Points, sidings and stations stay inside a district |
+| Two LocoNet devices share an address | Only within one address space: LocoNet sensors (`OPC_INPUT_REP`: occupancy, sensors, buttons, transponders) and LocoNet switches and outputs (`OPC_SW_REQ`) are separate, so sensor 21 and turnout 21 do not clash |
+| A module file changed since the layout was made | The checksum is a 64-bit FNV-1a hash of the file, 16 hex digits; `--check-layout` prints it for each module. A change check, not a security measure |
+
 ## 9. The meeting, step by step
 
-1. **Before the meeting:** owners send their module files to the planning team, as they send module data today.
-2. The planning team loads them, arranges the modules, assigns districts and runs the checks. The result is the layout file.
-3. The layout file goes to every node owner, or the nodes fetch it from the mesh at the meeting.
-4. **At the meeting:** each node loads the layout file, builds the graph and announces its districts. Operators confirm the links between districts as the plan expects them; mismatches are shown on both sides.
-5. The dispatcher screen shows the layout map, the districts and occupancy; the route planner and timetable work on the derived routes.
+### 9.1 Who does what
+
+| Step | Who | Where | Result |
+| --- | --- | --- | --- |
+| 1. **Module library** | Every owner | Their own Hive-Rail, at home | A module file for each of their modules, for example ten |
+| 2. **Sharing** | Owners of one district | Email, USB stick, SSH, NFS or SMB (a cloud service later) | Each owner's module files reach the person who brings the district's node |
+| 3. **District file** | Whoever brings the node | Hive-Rail's web view on that node | The modules brought to this meeting, from all owners of the district, in order and orientation |
+| 4. **To the planning team** | The district | Exported as a file and mailed in advance, or published live on the mesh at the meeting | The planning team has every district |
+| 5. **Layout** | The planning team | Their tool: the web view on any node or the dispatcher, or the command line | The districts linked at their borders, checked (§8): the layout file |
+| 6. **Lock** | The planning team | Published on the mesh with a version | Every node loads the same locked layout |
+| 7. **At the meeting** | Every node | — | It builds the graph and announces its district; operators confirm the links the plan expects (§7) |
+
+The planning team works as today: module data comes in before the meeting, and changes on the day are the exception.
+
+### 9.2 Module library and sharing
+
+Every Hive-Rail keeps a **module library**: a folder of module files. An owner keeps their own modules there, and imports the files other owners share with them. A module file is complete in itself and its id carries the owner's name (`timo-adorf`, `anna-2e96-border`), so files from different owners do not collide. For now files are shared by hand, by email, USB stick or a shared folder over SSH, NFS or SMB; a cloud service may come later.
+
+### 9.3 The district file
+
+Several owners usually bring modules into one district, under one node and one command station. The person who brings the node puts the district together from the library, in Hive-Rail's web view:
+
+- choose the modules brought to this meeting, from every owner of the district;
+- put them in order and orientation: which end meets which (`timo-adorf.B` to `timo-2e96-border.A`, or a turned module joined at its other end);
+- see the checks of §8 that one district can answer already: track graph, addresses within the district, ends that fit.
+
+The result is a **district file**: the node, the module ids with their checksums, the connections inside the district, and the ends left open towards the neighbours. It is exported as a file to mail before the meeting, or published live on the mesh at the meeting; both carry the same content. The module files go with it, so the planning team has everything.
+
+### 9.4 The layout and the lock
+
+The planning team imports the district files, links the open ends of neighbouring districts and runs every check. The result is the **layout file** of §5: its districts and connections are the union of the district files plus the borders.
+
+The planning team **locks** the layout: it is published on the mesh with a version, and every node loads it. A locked layout is what train tracking and handoffs work on, so it does not change unnoticed during operation. Starting rule (M-Q9): a district may still **propose** a change, for example a module swapped on the day; the change becomes active only when the planning team approves it and publishes a new locked version.
+
+The lock is a plan, not proof: a link between two districts is still only Active when both nodes report it (§7).
 
 ## 10. Example
 
@@ -377,7 +415,8 @@ The editor uses the same checks as §8 for one module (track that ends nowhere, 
 | Step | Roadmap |
 | --- | --- |
 | Node file as a TOML config file (`--config`) | 1.7, done |
-| Module, node and layout file schemas (version 2), loader and checks, with the current version 1 profile still read | 1.1 to 1.3 |
+| Module, node and layout file schemas (version 2), loader and checks, with the current version 1 profile still read | 1.1 to 1.3: module and layout files, loader and checks done (`--check-layout`) |
+| Module library, district file (export and import), publishing and locking on the mesh (§9) | new |
 | Binding confirmation against the plan | 1.4 |
 | Topology graph and routes | 1.5 |
 | Device map: LocoNet and DCC-EX sensors and points on the mesh with names | new |
@@ -393,7 +432,8 @@ The editor uses the same checks as §8 for one module (track that ends nowhere, 
 | M-Q2 | Do FREMO groups already keep module data in a format Hive-Rail could import? FREMO:87, for example, keeps a module database and plans arrangements from checked CAD drawings | Ask the planning teams |
 | M-Q3 | How are three-way turnouts, double slips and crossings described: more legs, or a small graph of their own? | First real modules |
 | M-Q4 | Is joining a station across modules by name enough, or does a station need its own file? | First multi-module station |
-| M-Q5 | How does the layout file reach the nodes at the meeting: copied by hand, or shared on the mesh with a version? | With the binding work (1.4) |
+| M-Q5 | How does the layout file reach the nodes at the meeting: copied by hand, or shared on the mesh with a version? | Answered (§9): district files by file before the meeting or live on the mesh; the locked layout published on the mesh with a version |
+| M-Q9 | Locked layout: no edits at all, or proposals that become active once the planning team approves them? | Starting rule: proposals with approval (§9.4); decide with the first meetings |
 | M-Q6 | Besides block cuts, does the module file describe other electrical sections, for example a separately fed station or a reverse loop? | Booster and occupancy tests |
 | M-Q7 | Do FREMO meetings ever run left-hand (some prototypes, such as France, run left)? Then the layout file sets the running side and the module's `direction` is reversed | Ask the planning teams |
 | M-Q8 | Should a block always be cut at module ends, or may it span modules with the cut on a neighbouring module? | First multi-module blocks |
