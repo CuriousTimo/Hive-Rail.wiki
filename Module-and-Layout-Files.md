@@ -289,7 +289,7 @@ A signal is a device of type `signal` on a track, facing the trains of one runni
 - **Aspect.** A signal shows green while a train holds the section beyond it, and red otherwise. It turns red again once the train has passed. A three-aspect signal shows yellow when the next signal on the way is red or the way ends at the destination.
 - **Stop.** A train whose next section is taken halts just before the red signal and waits until the section is free.
 
-The web view draws reserved track in yellow and each signal with its lit lamp. The simulator (`--simulate-layout`, `--web-sim`) works this way. On a layout, the district nodes will set the signals they own over LocoNet.
+The web view draws reserved track in yellow and each signal with its lit lamp. Its header shows the layout's fast clock as the nodes keep it (on the mesh), the real-world time and the time since the simulation started. The simulator (`--simulate-layout`, `--web-sim`) works this way. On a layout, the district nodes will set the signals they own over LocoNet.
 
 The transfer block at a district border (§3.7) shows which district feeds it. The sending district feeds it while a train comes in and still stands on the sending side. The receiving district takes over once the train is fully inside and the sending side is clear. The block goes back to the sending district when it is free. The web view gives each district a colour and draws the transfer block in the colour of the district feeding it, named beside it.
 
