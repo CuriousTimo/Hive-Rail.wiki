@@ -242,6 +242,36 @@ In the module file a transfer module marks its block and devices with these role
 
 The layout decides which modules are transfer modules in use: a module is only a transfer zone where the layout puts a district border at its end, and the border check (§8) warns when a border has no transfer block for one of its tracks.
 
+### 3.10 Buildings and level crossings
+
+Buildings with lights and level crossings make a module come alive, and the dispatcher and the web view show them. Both refer to devices of §3.4; on the example modules everything is switched over LocoNet:
+
+```json
+"buildings": [
+  { "id": "station", "name": "Bahnhof Adorf", "lights": ["light_station_hall", "light_station_platform"] }
+],
+"crossings": [
+  {
+    "id": "lc", "name": "Feldweg",
+    "tracks": [ { "track": "1", "at_mm": 450 }, { "track": "2", "at_mm": 450 } ],
+    "lights": "lc_lights", "barriers": "lc_barriers",
+    "close": ["lc_close_1", "lc_close_2"], "open": ["lc_open_1", "lc_open_2"]
+  }
+],
+"devices": [
+  { "id": "light_station_hall", "type": "light", "bus": "loconet", "address": 101 },
+  { "id": "lc_lights", "type": "light", "bus": "loconet", "address": 111 },
+  { "id": "lc_barriers", "type": "animation", "bus": "loconet", "address": 112 },
+  { "id": "lc_close_1", "type": "sensor", "bus": "loconet", "address": 211, "track": "1", "at_mm": 100, "for": "A>B" },
+  { "id": "lc_open_1", "type": "sensor", "bus": "loconet", "address": 212, "track": "1", "at_mm": 600, "for": "A>B" }
+]
+```
+
+- A **building** lists the lights in it (devices of type `light`).
+- A **level crossing** gives where the road crosses each track (`at_mm` from the track's `from` end), its warning **lights** (a `light`) and **barriers** (an `animation`), and the **sensors** that close it before a train arrives and open it after the train has passed, one pair per track in its running direction. A crossing without a closing sensor gets a warning.
+- The geometry (§3.6) can draw them: `buildings` gives each building's outline by id, `roads` a polyline per road, for example straight across the module at the crossing.
+- Lights and barriers are LocoNet switch addresses (`OPC_SW_REQ`), the crossing sensors LocoNet sensor addresses (`OPC_INPUT_REP`), so they never clash with each other (§8).
+
 ## 4. The node file
 
 **Implemented (2026-10-29)** as a TOML config file, read with `--config <file.toml>`. TOML rather than JSON, because the node owner edits this file by hand and needs comments (which Intellibox settings, why the fast clock is off), and TOML has no commas or indentation to get wrong:
