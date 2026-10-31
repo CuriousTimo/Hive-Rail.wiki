@@ -118,7 +118,7 @@ flowchart LR
         end
         node <-->|"UART: DCC-EX commands<br/>+ reset and boot lines"| cs
         DRV["2× DRV8874<br/>main + programming"]
-        RS["MIC4426<br/>LocoNet-B RailSync"]
+        RS["TC4427<br/>LocoNet-B RailSync"]
         cs --> DRV
         cs -->|"DCC signal"| RS
         CDE["CDE driver<br/>C, D out, E in"]
@@ -142,7 +142,7 @@ flowchart LR
 | --- | --- | --- |
 | DCC-EX chip | ESP32-DevKitC (ESP32-WROOM-32E) in a socket | EX-CSB1 (the chip DCC-EX supports) |
 | Track outputs | 2× Pololu DRV8874 carrier modules (main and programming), current sensing built in, **on EX-CSB1's pins**, so DCC-EX's `EXCSB1` values hold; a header for an IBT-2 module on the main track for more than 3 A; a third DCC-EX track (no driver) feeds the booster buses, so they switch off with the district | EX-CSB1 (same chip) |
-| Booster input (mode 5) | DCC in through a TLP2361 fast optocoupler (accepts C and D, or one DCC wire and ground); short line out through an optocoupler's open-collector transistor, for the master's E or overload input. Screw terminals plus the Roco 4-pole B-BUS socket (NB-Q16) | EX-CSB1 (TLP2361); short line new |
+| Booster input (mode 5) | DCC in through a 6N137 fast optocoupler with a constant-current input (any level from 5 to 24 V, C and D or one DCC wire and ground); short line out through a PC817 to the master's E or overload input. Screw terminals plus the Roco 4-pole B-BUS socket (NB-Q16) | 6N137 instead of EX-CSB1's SMD TLP2361 |
 | Node chip | ESP32-S3-DevKitC-1 in a socket: the node needs three UARTs (LocoNet, XpressNet, the DCC-EX link); the ESP32-C6 has two plus a limited low-power one (NB-Q10) | New |
 | LocoNet | LM393 comparator receiver, 2N3904 transmitter, pull-up jumper, 2 to 3 RJ12 jacks (T and B) | positron96 and our 2021 board (same circuit, IO16/IO17 on v1) |
 | LocoNet-B RailSync | TC4427 driver (DIP) fed by DCC-EX's booster-bus track, 150 Ω and a polyfuse per pin | Our 2021 board; current limit from positron96's v2 goals |
