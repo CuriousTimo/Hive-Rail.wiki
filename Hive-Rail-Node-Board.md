@@ -3,7 +3,7 @@
 **Contents**
 
 1. [Goal and scope](#1-goal-and-scope)
-2. [Four ways to use the board](#2-four-ways-to-use-the-board)
+2. [Five ways to use the board](#2-five-ways-to-use-the-board)
 3. [Features](#3-features)
 4. [Board v2: two ESP32s](#4-board-v2-two-esp32s)
 5. [Who does what](#5-who-does-what)
@@ -45,7 +45,7 @@ Why two ESP32s: DCC-EX supports only the original ESP32 (ESP32-WROOM, ESP32-D0WD
 
 This widens Hive-Rail's scope: it was a set of nodes for FREMO meetings, with a board to make one district cheap. Now the board is also a product of its own, for home layouts, and the meeting use is one of its modes.
 
-## 2. Four ways to use the board
+## 2. Five ways to use the board
 
 | Mode | Where | What runs | Who drives |
 | --- | --- | --- | --- |
@@ -53,6 +53,7 @@ This widens Hive-Rail's scope: it was a set of nodes for FREMO meetings, with a 
 | **2. With Rocrail or JMRI** | Home | As 1, with a PC program on the network | Rocrail over **RocNet** (UDP), or Rocrail or JMRI over LocoNet over TCP or DCC-EX's own protocol. Throttles as in 1 |
 | **3. Lite node** | FREMO meeting | The node chip joins the Hive-Rail mesh itself (zenoh-pico): district power, loco register, train tracking, transfer zone, boundary signal | Throttles as in 1, under Hive-Rail's one-controller rule; the dispatcher sees the district |
 | **4. Full node** | FREMO meeting | A Raspberry Pi (or PC) runs the full Hive-Rail node; the board is its command station and its LocoNet and XpressNet interface | As 3, plus everything only a full node has: web view, dispatcher, layout tools, LocoNet over TCP clients |
+| **5. Booster** | Home | The board is a booster behind another command station, such as a Z21 or an Intellibox: DCC-EX in booster mode amplifies the master's DCC from the booster input, and reports a short back on the input's short line | The master's throttles; the board adds track power, nothing else |
 
 **Rules across the modes**
 
@@ -60,7 +61,7 @@ This widens Hive-Rail's scope: it was a set of nodes for FREMO meetings, with a 
 - **The one-controller rule applies at meetings (3, 4):** one throttle at a time per loco. DCC-EX's own WiThrottle server bypasses it and is switched off there; WiThrottle apps then connect through the node, like every other throttle.
 - **A meeting needs at least one full node, better two (open, NB-Q12).** Lite nodes run their districts, but the shared roles (throttle number allocator, fast clock master), the dispatcher's web view and the layout tools need a full node. Two full nodes keep the shared roles alive if one fails, in line with "keeps working until the last mesh node dies". Whether lite nodes may take a shared role when no full node is left is still to be decided.
 - **Several boards at home** (one per booster district): either one Pi as a full node with the boards as lite nodes, or lite nodes meshing among themselves (if zenoh-pico's peer mode is good enough, NB-Q13).
-- **Booster mode:** with a RailSync input (4), the board can also run as a DCC-EX booster for another command station, at home or for a district that runs another system.
+- **Booster mode (5):** for someone who already has a Z21 or an Intellibox at home and wants more track power. The board's booster input takes the master's DCC from its B-BUS, CDE or LocoNet-B RailSync output; DCC-EX switches its outputs to booster mode when the signal is there (EX-RAIL `ONRAILSYNCON`, `SET_TRACK(A, BOOST)`). DCC-EX's booster mode on the ESP32 is still beta (DCC-EX 5.4).
 
 ## 3. Features
 
@@ -78,7 +79,7 @@ This widens Hive-Rail's scope: it was a set of nodes for FREMO meetings, with a 
 | **District transfer relays and sensor** | Node ESP32 | For the [Transition Zone](Transition-Zone-Specification) (9) |
 | **Stop and go buttons** | DCC-EX ESP32 | Work even when the node chip is down (7) |
 | **Status LEDs and OLED** | Node ESP32 | Power, link, layout; fast clock and district on the screen (8) |
-| **Booster mode** (optional) | DCC-EX ESP32 | RailSync input through an optocoupler |
+| **Booster input** | DCC-EX ESP32 | Booster mode (2, mode 5): DCC in through a fast optocoupler, short line back to the master through a second optocoupler |
 
 ## 4. Board v2: two ESP32s
 
@@ -118,7 +119,7 @@ flowchart LR
 | --- | --- | --- |
 | DCC-EX chip | ESP32-WROOM-32E module | EX-CSB1 (the chip DCC-EX supports) |
 | Track outputs | 2× DRV8874 (main and programming), current sensing built in | EX-CSB1 |
-| RailSync input (booster mode, optional) | TLP2361 fast optocoupler | EX-CSB1 |
+| Booster input (mode 5) | DCC in through a TLP2361 fast optocoupler (accepts C and D, or one DCC wire and ground); short line out through an optocoupler's open-collector transistor, for the master's E or overload input. Screw terminals plus the Roco 4-pole B-BUS socket (NB-Q16) | EX-CSB1 (TLP2361); short line new |
 | Node chip | ESP32-S3 or ESP32-C6 module (NB-Q10) | New |
 | LocoNet | LM393 comparator receiver, 2N3904 transmitter, pull-up jumper, 2 to 3 RJ12 jacks (T and B) | positron96 and our 2021 board (same circuit, IO16/IO17 on v1) |
 | LocoNet-B RailSync | MIC4426 driver fed by DCC-EX's DCC signal, current-limited to the LocoNet spec | Our 2021 board; current limit from positron96's v2 goals |
@@ -131,6 +132,26 @@ flowchart LR
 | Transfer relay driver | Two coil drivers per double-pole changeover latching relay (9) | Transition Zone |
 | Buttons, LEDs, display | Stop and go buttons, RGB status LEDs, 128x64 OLED, STEMMA QT I²C | Our 2021 board, EX-CSB1 |
 
+### Isolation and protection
+
+**Rule:** isolate where a device with its own power supply and its own ground connects; protect, without isolating, where a bus shares the board's ground by design.
+
+| Connection | Isolate? | How |
+| --- | --- | --- |
+| **Booster input** (mode 5) | **Yes** | DCC in: fast optocoupler (TLP2361 or 6N137). A slow PC817 takes several microseconds to switch and skews DCC's 58 µs half-bits. Short line out: optocoupler transistor |
+| **E line from CDE boosters, overload line from B-BUS boosters** | **Yes** | The booster has its own supply. A PC817 is fast enough |
+| **CDE and B-BUS DCC outputs** to boosters | Not on our side | Boosters have an optocoupler at their input; we drive it through a current-limiting resistor, protected against shorts |
+| **Sensors under the module** (transfer zone, anything that touches track voltage) | **Yes** | Optocoupler input. Dry contacts (reed, IR modules on our 5 V): RC filter, protection diode, Schmitt trigger |
+| **LocoNet-T and LocoNet-B** | **No**: LocoNet needs a common ground for all devices | Series resistors, a TVS diode on the data line, the LM393 input divider, current-limited RailSync and 12 V, so a miswired cable cannot reach the ESP32 |
+| **XpressNet** (multiMAUS) | **No**: the board powers the multiMAUS | RS-485 TVS (for example SM712), fail-safe biasing, the 12 V pin current-limited |
+| **Transfer relays** | The relay isolates | Flyback diodes on the coils |
+| **Ethernet** | Already isolated | The magnetics of the jack or the W5500 module |
+| **USB** | No | ESD protection (USBLC6). USB joins the laptop's ground to the board's: a laptop on two boards in different districts joins their grounds. At meetings the boards talk over Ethernet; debug one board at a time over USB, or use a USB isolator |
+| **Power input** | – | Reverse-polarity MOSFET, TVS, fuse or polyfuse |
+| **Between the two ESP32s** | No | Same board, same ground |
+
+The optocouplers, TVS diodes and USB protection cost a few euros in all.
+
 ## 5. Who does what
 
 **Rule:** the chips do everything **timing-critical**; the decisions are made by the node, the lite node on the node ESP32 or the full node on the Pi.
@@ -139,7 +160,7 @@ flowchart LR
 | --- | --- | --- |
 | DCC generation, programming track, overload and short detection, booster short line (E) | LocoNet bit timing and collisions; XpressNet polling | Full Hive-Rail node: mesh, web view, dispatcher, layout tools |
 | Stop and go buttons (power off and on without anything else) | Relay pulse timing, sensor debounce, LEDs, OLED | Transition zone state machine and handoff (in mode 3: the node ESP32) |
-| Booster mode (RailSync input) | Modes 1 to 3: slot master, loco register, throttles, RocNet, Z21, lite node | Slot master, loco register, routing to other districts |
+| Booster mode (booster input, mode 5) | Modes 1 to 3: slot master, loco register, throttles, RocNet, Z21, lite node | Slot master, loco register, routing to other districts |
 
 ## 6. Throttles
 
@@ -306,5 +327,5 @@ IO34 and IO35 are input-only on the ESP32, so the W5500 reset on IO34 cannot be 
 | NB-Q12 | Must a meeting have a full node (Pi), or may lite nodes take the shared roles when none is left? | Decide with the lite node design |
 | NB-Q13 | Is zenoh-pico's peer mode good enough for lite nodes to mesh without a Pi (several boards at home)? | Test |
 | NB-Q14 | multiMAUS: connector and pinout, bus address handling, loco library size; 9-bit characters on the node chip (parity trick) | Read Roco's and Lenz's XpressNet documents; test with a multiMAUS |
-| NB-Q15 | Is booster mode (RailSync input) worth the parts on every board? | Decide with the PCB design; footprint optional |
+| NB-Q15 | ~~Is booster mode worth the parts on every board?~~ **Decided (2026-10-31): yes**, for home users with a Z21 or an Intellibox who use the board as a booster (mode 5). About a euro in parts | – |
 | NB-Q16 | Booster outputs: CDE signal levels and the E line's behaviour (Lenz's booster documents); is Roco's B-BUS documented, and does a Märklin 6017-style booster output matter for 3-rail districts? | Read the documents; ask FREMO and 3-rail users which boosters they bring |
