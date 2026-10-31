@@ -159,6 +159,10 @@ On a side the node is the slot master of (`node`), it answers for turnouts as th
 | `OPC_SW_ACK` (`BD`) | `LONG_ACK 3D 7F`, or `3D 00` without track power |
 | `OPC_SW_REP` (`B1`) output report | Remembered as the position |
 
+**A panel as an occupancy display.** With `--show-sensors turnout=sensor,...` the node sets a panel's turnout LEDs from sensors: green (closed) while the sensor is free, red (thrown) while it is occupied. It sends `OPC_SW_REQ` on and off for the turnout on both LocoNet sides whenever the sensor changes, and remembers the position, so a panel asking at start-up gets it too (a shown turnout starts green). Tested on 2026-10-31 with an IB-Switch on a GCA101 (`--loconet-udp --loconet-connect-slots node`, the node as the bus's only command station) and the layout simulator's occupancy: its key pairs 1 to 4, 11, 12, 18 and 19 (turnouts 111, 112, 137, 131, 121, 122, 126, 127) showed Adorf's three platform tracks, a border block and the four tracks of the Cdorf passing loop. The turnouts it shows must not be real turnouts or signals: their decoders would switch too.
+
+The layout simulator (`--web-sim --session <name>`) sends each block's occupancy to its district's node (`hive/<session>/sim/<district>/sensor`, `{"address": 204, "occupied": true}`), which reports it on its LocoNet as `OPC_INPUT_REP`, as a real occupancy detector would.
+
 With `--dccex`, a switch command taken with track power on also goes to DCC-EX as `<a turnout 1|0>` (closed 1). A Digitrax command station's start-up interrogate (turnouts 1017 to 1020) is ignored, as JMRI does. Only one command station may answer on a bus: the Intellibox or Hive-Rail, never both.
 
 ### 4.4 Loco addresses
