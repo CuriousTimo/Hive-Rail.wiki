@@ -11,7 +11,8 @@
 7. [Crash recovery](#7-crash-recovery)
 8. [2-rail and 3-rail selection](#8-2-rail-and-3-rail-selection)
 9. [Profile fields](#9-profile-fields)
-10. [Open questions](#10-open-questions)
+10. [Current budget admission (optional)](#10-current-budget-admission-optional)
+11. [Open questions](#11-open-questions)
 
 ---
 
@@ -201,7 +202,33 @@ Validation rules:
 - `selection_relay_gpio` is required when `wheel_standards` lists both standards.
 - Only the receiving side of a seam declares `transition_zone`.
 
-## 10. Open questions
+## 10. Current budget admission (optional)
+
+A district near its current limit should not take another train. With admission on, the destination node B answers a proposal with `ready` only when it has the current to spare; otherwise it queues the proposal, and A's boundary signal stays at Stop until B grants it. The train waits at the border instead of tripping B's district.
+
+**Only districts that measure their own current take part.** The feature is per district and optional: a district whose command station reports its track current (DCC-EX with current-sensing motor drivers) can switch it on. A district without current monitoring (boosters only, or a command station that does not report current) does not take part: trains enter it as in sections 4 and 5. Hive-Rail does not estimate currents it cannot measure.
+
+**Measuring.**
+
+- **Current:** DCC-EX's `<JI>` gives each track's current in mA; the node reads it about once a second over its link and smooths it over a few seconds (sound decoders, motor load and starting trains make DCC current jumpy). Only the tracks that feed the layout count (MAIN), not the programming track.
+- **Budget:** each track's trip limit (`<JG>`) times a headroom factor set for the district, for example 80 %: a district never plans to run up to its trip.
+- **The train's draw:** what B needs to know before the train is in. B measures it when a train comes in, as the rise in its current, and keeps it with the train's record, which travels with the train. Until a train has been measured once, B admits it when the district is below the budget by a margin set for the district (for example 0.5 A).
+- Current and budget are in the node's heartbeat, so the dispatcher shows `1.8 / 4.0 A` per district, coloured near the budget.
+
+**Deciding.** B admits a train when *current now + the train's draw ≤ budget*. A held train is released only when the current is clearly below that (hysteresis), so the boundary signal does not flicker as the current wobbles. While B holds a train, the dispatcher shows why: `IC 2001 held at the border: Windows at 3.6 of 4.0 A`.
+
+**The queue.** B may have trains waiting at several borders. It admits them in one of two orders, set per meeting:
+
+| Order | Rule |
+| --- | --- |
+| **FIFO** (default) | First proposal first |
+| **Priority by train type** | For example express, then regional, then freight, then shunting moves; the types and their order come from the meeting's timetable. **With aging:** a waiting train gains priority over time, so a freight train is not held forever behind a stream of expresses |
+
+**Safety.** Admission is about capacity, not safety: the short-circuit trip and the transfer zone keep the layout safe without it. If B loses its current reading (the link to DCC-EX is down, or DCC-EX stops reporting), B admits as without the feature and warns the dispatcher; a district can be set to hold instead.
+
+**Build order.** (1) The node reads `<JI>` and `<JG>` and puts current and budget in its heartbeat; the dispatcher shows them; the simulated command station simulates a current. (2) The layout simulator: trains draw current, districts have budgets, border signals hold trains with the FIFO or priority queue, and the web view shows each district's current and the held trains. (3) The rule in the node's real handover, once train tracking (Phase T) and the transfer zone (Phase 5) are built.
+
+## 11. Open questions
 
 | # | Question | Notes |
 | --- | --- | --- |
@@ -209,3 +236,5 @@ Validation rules:
 | T2 | How does a train travelling from B to A use the zone? | The handshake above covers A to B. The reverse direction needs its own sequence: SET while the block is empty, RESET once the train is fully inside |
 | T3 | ~~How is `train_clearance_delay_ms` chosen?~~ | Replaced: the zone switches when the beam at the entrance is restored (the last car has passed) and the source edge block is clear, so no delay depends on speed or train length. Open: does a 300 ms `beam_clear_ms` cover the gaps between cars at crawling speed? Bench test |
 | T4 | IR sensor reliability under exhibition lighting | Bench test |
+| T5 | Current admission: how fast must the current reading be, and how much smoothing, so a train is held in time but not by a moment's peak? | Simulator first, then a DCC-EX district under load |
+| T6 | Current admission: which train types and order, and how fast does aging raise a waiting train's priority? | Decide with FREMO timetable planners |
