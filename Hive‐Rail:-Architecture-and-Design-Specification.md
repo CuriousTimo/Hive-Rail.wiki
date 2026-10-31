@@ -301,6 +301,8 @@ Every node computes the status of every link from the messages of both sides:
 }
 ```
 
+**As implemented (2026-10-31)** the heartbeat is JSON with `node`, `seq`, `power` (`ON`, `OFF`, `STOP`, `SHORT`, `UNKNOWN`), `rocnet_id`, `locos`, `register` (checksum of the node's loco register) and `zid` (the node's Zenoh ID). A **lite node** (a microcontroller, see [Hive-Rail Node Board](Hive-Rail-Node-Board) and [Node-Lite on the M5StickC](Node-Lite-M5StickC)) adds `"lite": true` and `via`: the full node it reaches the mesh through, found by matching that node's `zid`. Lite nodes run their districts but never take a shared role (throttle allocator, fast clock master); the dispatcher shows them as `199 → 101` (the RocNet address of the node that carries them).
+
 ### 4.2 The default-Stop rule
 
 A boundary signal may show proceed only while **all** of these hold. If any one is false, it shows Stop.
