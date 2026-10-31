@@ -4,7 +4,7 @@ Hive-Rail lets FREMO participants run their module clusters as independent power
 
 > **Hive-Rail: distributed train tracking that keeps working until the last mesh node dies.** Every node follows the trains of its own district, every node knows where all trains are, and a train takes its identity across each district border. See [Architecture §10](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#10-distributed-train-tracking). The nodes speak **RocNet over Zenoh**; DCC-EX, LocoNet centrals and Rocrail connect through adapters.
 
-**The Hive-Rail board** is a full DCC-EX command station with the Hive-Rail extras: LocoNet, multiMAUS and Z21 app support, and the Hive-Rail node. At home it works on its own or with Rocrail or JMRI; at a FREMO meeting it is a district's lite node, or the command station of a full node on a Raspberry Pi ([Hive-Rail Node Board §2](Hive-Rail-Node-Board#2-four-ways-to-use-the-board)).
+**The Hive-Rail board** is a full DCC-EX command station with the Hive-Rail extras: LocoNet, multiMAUS and Z21 app support, and the Hive-Rail node. At home it works on its own or with Rocrail or JMRI; or as a booster behind a Z21 or an Intellibox; at a FREMO meeting it is a district's lite node, or the command station of a full node on a Raspberry Pi ([Hive-Rail Node Board §2](Hive-Rail-Node-Board#2-five-ways-to-use-the-board)).
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
 
 - [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap, and **distributed train tracking** (§10), the core idea
 - [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, district power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
-- [Hive-Rail Node Board](Hive-Rail-Node-Board): **concept** for the Hive-Rail board: a DCC-EX command station with LocoNet, multiMAUS and the Hive-Rail lite node on a second ESP32; four ways to use it, at home and at meetings
+- [Hive-Rail Node Board](Hive-Rail-Node-Board): **concept** for the Hive-Rail board: a DCC-EX command station with LocoNet, multiMAUS and the Hive-Rail lite node on a second ESP32; five ways to use it, at home and at meetings
 - [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
 - [Module and Layout Files](Module-and-Layout-Files): **design draft**. Module owners describe their modules once; the planning team builds each meeting's layout from them, and Hive-Rail derives districts, borders, named devices and routes
