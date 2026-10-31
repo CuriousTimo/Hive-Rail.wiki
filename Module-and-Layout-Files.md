@@ -108,7 +108,18 @@ The track is a small graph, not a drawing. Each piece of `track` runs between tw
 
 ### 3.3 Stations
 
-A station (Betriebsstelle) has the name and short code used in the timetable, and its tracks with their **usable length** and whether they have a platform. A station can span several modules; each module lists the station tracks it holds, and the layout joins them by name (M-Q4).
+A station (Betriebsstelle) has the name and short code used in the timetable, and its tracks with their **usable length** and whether they have a platform. A station can span several modules; each module lists the station tracks it holds, and the layout joins them by name (M-Q4). A station track can be a passing siding (`"passing": true`): a slower train waits there to let a faster one by.
+
+**Passing loops.** A passing loop on the open line (Überholstelle) is not a station: it has no platforms, and trains do not stop there by timetable. It goes under `passing_loops` instead of `stations`, in the same form: a name, and per direction the through track and the passing siding (`"passing": true`). Trains run straight on along the through track. They take the siding only when the through track is taken, or when a faster train follows close behind; then they wait at the siding's exit signal until it has passed. One entry signal per direction guards both tracks. Like a station, a passing loop may span two modules (as Cdorf in the bench example), but not a district border. The web view shows its name in small italics, with no station label and no station board. A track marked `platform` in a passing loop is an error.
+
+```json
+"passing_loops": [
+  { "name": "Cdorf", "code": "Cd", "tracks": [
+    { "name": "3", "track": "1", "usable_mm": 800 },
+    { "name": "4", "track": "3", "usable_mm": 800, "passing": true }
+  ] }
+]
+```
 
 ### 3.4 Devices
 
