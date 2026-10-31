@@ -8,11 +8,11 @@ The **M5StickC** is our **Node-Lite test device**: a Hive-Rail lite node on a sm
 
 Held with the screen facing you and the USB-C port at the bottom:
 
-| Control | Press | Hold 2 s |
+| Control | Single press | Double press |
 | --- | --- | --- |
 | **A: front button (M5)** | Next screen page | **GLOBAL STOP**: every district on the mesh goes to emergency stop, as the board's long press on stop |
-| **B: side button, right** | District power **on / off** (the board's go and stop) | **Fake a short circuit** in this district |
-| **Power button, left** | – | Switch on (hold 6 s: switch off) |
+| **B: side button, right, at the screen** | District power **on / off** (the board's go and stop) | **Fake a short circuit** in this district |
+| **Power button, left** | Hold 2 s: switch on; hold 6 s: switch off | – |
 
 | Light | Meaning |
 | --- | --- |
@@ -20,7 +20,7 @@ Held with the screen facing you and the USB-C port at the bottom:
 
 - **Power on after a stop or short:** press **B** (the board's go). The district goes back to ON.
 - **The district starts OFF** after a restart, as a real district does.
-- If your M5StickC has B and the power button the other way round, the one that switches it on is the power button.
+- A single press acts a fraction of a second after the press: the M5StickC first waits to see whether a second press follows.
 
 ## Screen
 
@@ -78,7 +78,7 @@ The front button switches between the pages.
 
 ## Next
 
-1. Global stop sent from the M5StickC (front button held) reaching every node.
+1. Global stop sent from the M5StickC (front button, double press) reaching every node.
 2. **Failover:** when the node that carries it stops, the M5StickC moves to another full node by itself.
 3. **Layout over the mesh:** it asks the full nodes for its district's part of the layout (track, blocks, sensors, borders).
 4. **Fake track from the simulator:** the layout simulator drives the sensors of the M5StickC's district.

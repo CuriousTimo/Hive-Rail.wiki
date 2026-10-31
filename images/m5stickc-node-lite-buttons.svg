@@ -26,13 +26,13 @@
     <line x1="345" y1="260" x2="470" y2="300" stroke="#1d2730" stroke-width="1.5"/>
     <text x="472" y="296" font-weight="bold">A: front button (M5)</text>
     <text x="472" y="313">press: next screen page</text>
-    <text x="472" y="330" fill="#c0202a" font-weight="bold">hold 2 s: GLOBAL STOP</text>
+    <text x="472" y="330" fill="#c0202a" font-weight="bold">double press: GLOBAL STOP</text>
     <text x="472" y="346">(every district on the mesh)</text>
 
     <line x1="390" y1="142" x2="470" y2="142" stroke="#1d2730" stroke-width="1.5"/>
-    <text x="472" y="138" font-weight="bold">B: side button (right)</text>
+    <text x="472" y="138" font-weight="bold">B: side button (right, at the screen)</text>
     <text x="472" y="155">press: district power on / off</text>
-    <text x="472" y="172">hold 2 s: fake a short circuit</text>
+    <text x="472" y="172">double press: fake a short circuit</text>
 
     <line x1="240" y1="115" x2="170" y2="115" stroke="#1d2730" stroke-width="1.5"/>
     <text x="168" y="111" font-weight="bold" text-anchor="end">Power button (left)</text>
