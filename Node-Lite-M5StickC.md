@@ -8,17 +8,19 @@ The **M5StickC** is our **Node-Lite test device**: a Hive-Rail lite node on a sm
 
 Held with the screen facing you and the USB-C port at the bottom:
 
-| Control | Single press | Double press |
+| Control | Single press | Double press | Triple press |
 | --- | --- | --- |
-| **A: front button (M5)** | Next screen page | **GLOBAL STOP**: every district on the mesh goes to emergency stop, as the board's long press on stop |
-| **B: side button, right, at the screen** | District power **on / off** (the board's go and stop) | **Fake a short circuit** in this district |
-| **Power button, left** | Hold 2 s: switch on; hold 6 s: switch off | – |
+| **A: front button (M5)** | Next screen page | **GLOBAL STOP**: every district that is ON goes to emergency stop, as the board's long press on stop | **GLOBAL GO**: ends the global stop; every district in emergency stop goes back on |
+| **B: side button, right, at the screen** | District power **on / off** (the board's go and stop) | **Fake a short circuit** in this district | – |
+| **Power button, left** | Hold 2 s: switch on; hold 6 s: switch off | – | – |
 
 | Light | Meaning |
 | --- | --- |
 | **Red LED** (top) | On: district power ON. Blinking: STOP or SHORT. Off: power OFF |
 
-- **Power on after a stop or short:** press **B** (the board's go). The district goes back to ON.
+- **After a global stop:** a triple press on **A** (or `G` on the dispatcher or a node's screen) is the **global go**: every district in emergency stop goes back on. Districts that are OFF stay OFF, a district with a SHORT stays in SHORT.
+- **One district on again:** press **B** (the board's go). That also clears a SHORT.
+- **Why not a double press to end it:** a stop gesture must always stop. If a district were still stopped from an earlier stop, a toggle would resume instead.
 - **The district starts OFF** after a restart, as a real district does.
 - A single press acts a fraction of a second after the press: the M5StickC first waits to see whether a second press follows.
 

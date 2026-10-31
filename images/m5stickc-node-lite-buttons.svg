@@ -27,7 +27,7 @@
     <text x="472" y="296" font-weight="bold">A: front button (M5)</text>
     <text x="472" y="313">press: next screen page</text>
     <text x="472" y="330" fill="#c0202a" font-weight="bold">double press: GLOBAL STOP</text>
-    <text x="472" y="346">(every district on the mesh)</text>
+    <text x="472" y="346">triple press: GLOBAL GO (end it)</text>
 
     <line x1="390" y1="142" x2="470" y2="142" stroke="#1d2730" stroke-width="1.5"/>
     <text x="472" y="138" font-weight="bold">B: side button (right, at the screen)</text>
