@@ -134,14 +134,14 @@ flowchart LR
     MESH["Hive-Rail mesh (modes 3, 4)"] --- NET
 ```
 
-**Build style: through-hole first (decision 2026-10-31).** Every part can be soldered by hand: the ESP32s and the track drivers are plug-in modules (development boards, driver carriers), everything else is through-hole, as on the 2021 board. A machine-assembled SMD variant can follow for batches. The full draft, with a first review, PCB current and track-width rules and the parts list, is in [`hardware/board-v2/`](https://github.com/CuriousTimo/Hive-Rail/tree/main/hardware/board-v2).
+**Build style: through-hole first (decision 2026-10-31).** Every part can be soldered by hand: the ESP32s, the regulators, Ethernet and the OLED are plug-in modules on pin headers, the track driver is an Arduino Uno motor shield (optional), and the interface chips sit in DIP sockets, so whatever blows is swapped in seconds. Everything else is through-hole, as on the 2021 board. A machine-assembled SMD variant can follow for batches. The full draft, with a first review, PCB current and track-width rules and the parts list, is in [`hardware/board-v2/`](https://github.com/CuriousTimo/Hive-Rail/tree/main/hardware/board-v2).
 
 **Parts, by block.** Taken from three designs that work: the EX-CSB1 (DCC-EX's own ESP32 board, 2025), positron96's LocoNet command station (2021, CERN-OHL) and our own 2021 board. We use their component choices, not their layouts.
 
 | Block | Choice | From |
 | --- | --- | --- |
 | DCC-EX chip | ESP32-DevKitC (ESP32-WROOM-32E) in a socket | EX-CSB1 (the chip DCC-EX supports) |
-| Track outputs | 2× Pololu DRV8874 carrier modules (main and programming), current sensing built in, **on EX-CSB1's pins**, so DCC-EX's `EXCSB1` values hold; a header for an IBT-2 module on the main track for more than 3 A; a third DCC-EX track (no driver) feeds the booster buses, so they switch off with the district | EX-CSB1 (same chip) |
+| Track outputs | **Arduino Uno R3 shield headers**, wired as DCC-EX's ESP32 shield definitions expect: the owner plugs in an EX-MotorShield8874 (2× DRV8874, 5 A) or an Arduino Motor Shield R3 (L298P, 2 A), swapped in seconds if blown. **Optional:** a district powered only by boosters needs no shield. A header for an IBT-2 module on the main track; a third DCC-EX track (no driver) feeds the booster buses, so they switch off with the district | DCC-EX shields; EX-CSB1 also has Uno headers |
 | Booster input (mode 5) | DCC in through a 6N137 fast optocoupler with a constant-current input (any level from 5 to 24 V, C and D or one DCC wire and ground); short line out through a PC817 to the master's E or overload input. Screw terminals plus the Roco 4-pole B-BUS socket (NB-Q16) | 6N137 instead of EX-CSB1's SMD TLP2361 |
 | Node chip | ESP32-S3-DevKitC-1 in a socket: the node needs three UARTs (LocoNet, XpressNet, the DCC-EX link); the ESP32-C6 has two plus a limited low-power one (NB-Q10) | New |
 | LocoNet | LM393 comparator receiver, 2N3904 transmitter, pull-up jumper, 2 to 3 RJ12 jacks (T and B) | positron96 and our 2021 board (same circuit, IO16/IO17 on v1) |
