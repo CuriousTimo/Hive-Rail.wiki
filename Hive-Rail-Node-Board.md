@@ -134,22 +134,24 @@ flowchart LR
     MESH["Hive-Rail mesh (modes 3, 4)"] --- NET
 ```
 
+**Build style: through-hole first (decision 2026-10-31).** Every part can be soldered by hand: the ESP32s and the track drivers are plug-in modules (development boards, driver carriers), everything else is through-hole, as on the 2021 board. A machine-assembled SMD variant can follow for batches. The full draft, with a first review, PCB current and track-width rules and the parts list, is in [`hardware/board-v2/`](https://github.com/CuriousTimo/Hive-Rail/tree/main/hardware/board-v2).
+
 **Parts, by block.** Taken from three designs that work: the EX-CSB1 (DCC-EX's own ESP32 board, 2025), positron96's LocoNet command station (2021, CERN-OHL) and our own 2021 board. We use their component choices, not their layouts.
 
 | Block | Choice | From |
 | --- | --- | --- |
-| DCC-EX chip | ESP32-WROOM-32E module | EX-CSB1 (the chip DCC-EX supports) |
-| Track outputs | 2× DRV8874 (main and programming), current sensing built in, **on EX-CSB1's pins**, so DCC-EX's `EXCSB1` definition holds for them; a third DCC-EX track (no driver) feeds the booster buses, so they switch off with the district | EX-CSB1 |
+| DCC-EX chip | ESP32-DevKitC (ESP32-WROOM-32E) in a socket | EX-CSB1 (the chip DCC-EX supports) |
+| Track outputs | 2× Pololu DRV8874 carrier modules (main and programming), current sensing built in, **on EX-CSB1's pins**, so DCC-EX's `EXCSB1` values hold; a header for an IBT-2 module on the main track for more than 3 A; a third DCC-EX track (no driver) feeds the booster buses, so they switch off with the district | EX-CSB1 (same chip) |
 | Booster input (mode 5) | DCC in through a TLP2361 fast optocoupler (accepts C and D, or one DCC wire and ground); short line out through an optocoupler's open-collector transistor, for the master's E or overload input. Screw terminals plus the Roco 4-pole B-BUS socket (NB-Q16) | EX-CSB1 (TLP2361); short line new |
-| Node chip | ESP32-S3-WROOM-1-N8R2 in the draft: the node needs three UARTs (LocoNet, XpressNet, the DCC-EX link); the ESP32-C6 has two plus a limited low-power one (NB-Q10) | New |
+| Node chip | ESP32-S3-DevKitC-1 in a socket: the node needs three UARTs (LocoNet, XpressNet, the DCC-EX link); the ESP32-C6 has two plus a limited low-power one (NB-Q10) | New |
 | LocoNet | LM393 comparator receiver, 2N3904 transmitter, pull-up jumper, 2 to 3 RJ12 jacks (T and B) | positron96 and our 2021 board (same circuit, IO16/IO17 on v1) |
-| LocoNet-B RailSync | MIC4426 driver fed by DCC-EX's DCC signal, current-limited to the LocoNet spec | Our 2021 board; current limit from positron96's v2 goals |
+| LocoNet-B RailSync | TC4427 driver (DIP) fed by DCC-EX's booster-bus track, 150 Ω and a polyfuse per pin | Our 2021 board; current limit from positron96's v2 goals |
 | CDE booster output | Driver for C and D from DCC-EX's DCC signal; E through an optocoupler to a DCC-EX input, which an EX-RAIL handler turns into power off. Screw terminals | New; levels from Lenz's booster documents (NB-Q16) |
 | XpressNet (optional) | 3.3 V RS-485 transceiver with direction control, connector to match the multiMAUS (NB-Q14) | New |
-| Ethernet (optional) | W5500 on SPI, or a socket for a WIZ850io module | Our 2021 board |
+| Ethernet (optional) | Socket for the common blue W5500 module (about a quarter of a WIZ850io's price) | Our 2021 board |
 | Link between the chips | UART: DCC-EX's `SERIAL2_COMMANDS` takes commands on GPIO16/17 next to USB. The node can reset DCC-EX | New |
-| USB | One USB-C with a USB hub (CH334F): the node chip on its native USB, DCC-EX through a CH340C with auto-reset; ESD protection (USBLC6) | New; ESD, CH340C and auto-reset from EX-CSB1 |
-| Power | Reverse-polarity P-MOSFET (AO4407C), buck regulator (TPS54302) to 5 V, 3.3 V regulator sized for two ESP32s with Wi-Fi and the W5500 (about 1 A peak) | EX-CSB1 |
+| USB | On the development boards: each has its own USB port, USB-serial chip and auto-reset. No USB circuit on the board | – |
+| Power | 5 A fuse, P-MOSFET reverse-polarity protection, TVS, 12 V and 5 V switching regulators in a 3-pin 7805 footprint (36 V input). VIN 15 to 22 V | Review 2026-10-31 |
 | Transfer relay driver | Two coil drivers per double-pole changeover latching relay (9) | Transition Zone |
 | Buttons, LEDs, display | Stop and go buttons, RGB status LEDs, 128x64 OLED, STEMMA QT I²C | Our 2021 board, EX-CSB1 |
 
