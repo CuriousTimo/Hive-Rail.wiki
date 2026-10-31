@@ -64,6 +64,10 @@ This widens Hive-Rail's scope: it was a set of nodes for FREMO meetings, with a 
 - **Several boards at home** (one per booster district): either one Pi as a full node with the boards as lite nodes, or lite nodes meshing among themselves (if zenoh-pico's peer mode is good enough, NB-Q13).
 - **Booster mode (5):** for someone who already has a Z21 or an Intellibox at home and wants more track power. Details below.
 
+### Lite servers
+
+A lite node (the board's node chip, or the [M5StickC test device](Node-Lite-M5StickC)) reaches the mesh through a **lite server**: a full node or the dispatcher started with `--lite-server`, which runs Zenoh as a router. Lite nodes find lite servers by Zenoh scouting (routers only), so no addresses are configured; with two or more on the mesh they fail over to another when theirs stops (tested 2026-10-31, without a missed heartbeat). At a meeting: the dispatcher's computer, a dedicated Raspberry Pi, or both. A lite server with `--layout` also hands lite nodes their district's part of the layout. Later: load balancing, with each lite server publishing how many lite nodes it carries.
+
 ### Booster mode and the DCC-to-LocoNet bridge
 
 ```text

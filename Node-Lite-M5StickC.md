@@ -43,6 +43,18 @@ The front button switches between the pages.
 
 **Page 2, nodes:** every node seen on the mesh with its RocNet address and district power. Green: online. Red: stale, with the seconds since its last heartbeat. `via` marks the node that carries the M5StickC.
 
+**Page 3, layout:** its district's part of the layout, fetched from the mesh: the layout checksum, its modules, how many blocks, sensors and signals, the neighbouring districts, and the first blocks with their role and occupancy address. `asking the mesh …` until a full node with the layout answers.
+
+## Lite servers and failover
+
+The M5StickC does not need to know any computer's address. It **scouts** for **lite servers**: full nodes or the dispatcher started with `--lite-server`, which run Zenoh as a router on a fixed port. It attaches to the first one that answers. Ordinary nodes are Zenoh peers and do not answer this scouting, so only the designated servers carry lite nodes.
+
+- **Failover:** with two or more lite servers on the mesh, the M5StickC moves to another one when its server stops. Tested 2026-10-31: its lite server stopped, and it moved to the other without missing a single heartbeat (zenoh-pico scouts again and attaches to the next router).
+- **Where they run:** at a meeting the dispatcher's computer, a dedicated Raspberry Pi, or both. At least two are recommended.
+- **Layout:** a lite server started with `--layout <file>` also answers the lite nodes' requests for their district's layout (`hive/<session>/layout/district/<name>`).
+- **Fallback:** if no lite server answers the scouting, the addresses in `HIVE_LOCATORS` (or `HIVE_LOCATOR`) in `secrets.h` are tried in turn. If a session cannot recover, the M5StickC restarts and scouts again.
+- **Later:** lite servers publish how many lite nodes they carry, and a lite node moves to the least loaded one (load balancing).
+
 ## On the dispatcher and the other nodes
 
 - The dispatcher's districts table shows `M5StickC` with **`199 → 101`** (its RocNet address, and the address of the node that carries it) and the register as `lite: none`.
@@ -52,9 +64,10 @@ The front button switches between the pages.
 
 ## Setting it up
 
-1. In `firmware/node-lite`, copy `include/secrets.example.h` to `include/secrets.h` and fill in the Wi-Fi network, the address of the computer with the full node, and an OTA password. `secrets.h` is never committed.
-2. Start a full node on that computer that listens for the M5StickC:
-   `hive-rail --mode node --session bench --id MacBook --rocnet-address 101 --listen tcp/0.0.0.0:7447`
+1. In `firmware/node-lite`, copy `include/secrets.example.h` to `include/secrets.h` and fill in the Wi-Fi network and an OTA password (and, as a fallback only, a full node's address). `secrets.h` is never committed.
+2. Start one or more lite servers, with the layout:
+   `hive-rail --mode node --session bench --id MacBook --rocnet-address 101 --lite-server --layout examples/layout/bench-m5.json`
+   A second lite server on the same computer needs its own port: add `--listen tcp/0.0.0.0:7448`. The test layout `bench-m5.json` has three districts: MacBook, **M5StickC** in the middle, Windows.
 3. **First flash, over USB:** `pio run -e m5stick-c -t upload`. zenoh-pico's build needs CMake next to PlatformIO (`pip install cmake`).
 4. **Every update after that, over Wi-Fi:**
    `PLATFORMIO_UPLOAD_FLAGS="--auth=<HIVE_OTA_PASS>" pio run -e m5stick-c-ota -t upload`
@@ -77,10 +90,12 @@ The front button switches between the pages.
 | 2026-10-31 | Resources | About 177 KB free heap, CPU 6 % and 15 % per core with Wi-Fi, Zenoh and the screen |
 | 2026-10-31 | Global stop from the mesh | A stop sent by another node puts the M5StickC into STOP within the same second |
 | 2026-10-31 | Firmware update over Wi-Fi | Works (ArduinoOTA, two app slots) |
+| 2026-10-31 | Global stop and global go from the M5StickC | Reach every node; a stop only stops districts that are on |
+| 2026-10-31 | Layout over the mesh | Its district's package (841 bytes) from both lite servers; checksum and borders to MacBook and Windows |
+| 2026-10-31 | Lite servers and failover | Found by scouting; when its lite server stopped, it moved to the other without a missed heartbeat |
 
 ## Next
 
-1. Global stop sent from the M5StickC (front button, double press) reaching every node.
-2. **Failover:** when the node that carries it stops, the M5StickC moves to another full node by itself.
-3. **Layout over the mesh:** it asks the full nodes for its district's part of the layout (track, blocks, sensors, borders).
-4. **Fake track from the simulator:** the layout simulator drives the sensors of the M5StickC's district.
+1. **Fake track from the simulator:** the layout simulator drives the sensors, blocks, turnouts and signals of the M5StickC's district as its hardware; the M5StickC reports them like a real node and lists the locos in its district. Its district power stops the trains in its district (the simulator already stops trains in any district without power).
+2. **Scenario driver:** occasional shorts, district stop and go, global stop and go, and fast clock changes injected into every district.
+3. **Load balancing** across lite servers.
