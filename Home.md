@@ -4,6 +4,8 @@ Hive-Rail lets FREMO participants run their module clusters as independent power
 
 > **Hive-Rail: distributed train tracking that keeps working until the last mesh node dies.** Every node follows the trains of its own district, every node knows where all trains are, and a train takes its identity across each district border. See [Architecture §10](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#10-distributed-train-tracking). The nodes speak **RocNet over Zenoh**; DCC-EX, LocoNet centrals and Rocrail connect through adapters.
 
+**The Hive-Rail board** is a full DCC-EX command station with the Hive-Rail extras: LocoNet, multiMAUS and Z21 app support, and the Hive-Rail node. At home it works on its own or with Rocrail or JMRI; at a FREMO meeting it is a district's lite node, or the command station of a full node on a Raspberry Pi ([Hive-Rail Node Board §2](Hive-Rail-Node-Board#2-four-ways-to-use-the-board)).
+
 ```mermaid
 flowchart LR
     subgraph A["Cluster A"]
@@ -23,7 +25,7 @@ flowchart LR
 
 - [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap, and **distributed train tracking** (§10), the core idea
 - [RocNet on the Mesh](RocNet-on-the-Mesh): **the core protocol design**. RocNet frames on Zenoh, routing, district power and short reporting, fast clock, loco commands, adapters, dashboard, test setups
-- [Hive-Rail Node Board](Hive-Rail-Node-Board): **concept** for a cheap all-in-one ESP32 board per module: DCC-EX, LocoNet-B and LocoNet-T, relays, buttons and LEDs, with Hive-Rail on a Pi or PC
+- [Hive-Rail Node Board](Hive-Rail-Node-Board): **concept** for the Hive-Rail board: a DCC-EX command station with LocoNet, multiMAUS and the Hive-Rail lite node on a second ESP32; four ways to use it, at home and at meetings
 - [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
 - [Module and Layout Files](Module-and-Layout-Files): **design draft**. Module owners describe their modules once; the planning team builds each meeting's layout from them, and Hive-Rail derives districts, borders, named devices and routes
@@ -36,7 +38,7 @@ flowchart LR
 1. **Done:** power on/off per district, a global emergency stop, and every district's power and short circuits shown on all nodes
 2. **Done in software:** one fast clock commanded by Hive-Rail, shown on every node and written to LocoNet slot 123 and DCC-EX
 3. **Done:** the DCC-EX driver (power on MAIN, emergency stop, overload as short, fast clock), tested on the 2021 board on USB power
-4. **In progress:** the [Hive-Rail Node Board](Hive-Rail-Node-Board): stock DCC-EX with a Hive-Rail add-on. Done: board definition, stop and go buttons, WS2812 power LED (to be seen with 12 V), OLED screen and the LocoNet buffer (built, not yet tested on a powered bus)
+4. **In progress:** the [Hive-Rail Node Board](Hive-Rail-Node-Board). v1 prototype (one ESP32, stock DCC-EX with a Hive-Rail add-on): board definition, stop and go buttons, WS2812 power LED (to be seen with 12 V), OLED screen and the LocoNet buffer (built, not yet tested on a powered bus). Next: board v2 with two ESP32s (DCC-EX and the lite node)
 5. **Done:** the **loco register** for the whole layout, with throttle numbers so a FRED keeps its loco on every module, translation of Rocrail's or a central's own slots, and a **dispatcher screen** for the Zugleiter showing all districts, the clock and the register. Next: dispatch
 6. **In progress:** a clear CLI view with decoded RocNet and LocoNet messages
 7. **Done, not yet tested with hardware:** a serial LocoNet interface (`--loconet-serial`) for an Intellibox I's RS232 port or a LocoBuffer, and a TOML config file (`--config`) for a node's or the dispatcher's options

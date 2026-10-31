@@ -1,120 +1,184 @@
-> **Status:** concept (2026-10-29). Built so far: the DCC-EX driver in Hive-Rail ([DCC-EX Adapter](DCC-EX-Adapter)) and **firmware step 1**: stock DCC-EX 5.6.6 with the board definition and a Hive-Rail add-on started from `mySetup.h`, flashed and tested on an ESP32 (8). The 2021 "ESP32 LocoNet Command Station" board is the prototype.
+> **Status:** concept (scope widened 2026-10-31). The board is a **full DCC-EX command station with the Hive-Rail extras** (LocoNet, multiMAUS, the Hive-Rail node), usable at home and at a FREMO meeting (1, 2). **Board v2** has two ESP32s: one runs stock DCC-EX, the other the Hive-Rail lite node (4). Built so far, on the single-ESP32 **v1 prototype** (the 2021 "ESP32 LocoNet Command Station"): stock DCC-EX 5.6.6 with a Hive-Rail add-on (OLED, LEDs, buttons, LocoNet buffer), and the DCC-EX driver in Hive-Rail ([DCC-EX Adapter](DCC-EX-Adapter)).
 
 **Contents**
 
-1. [Goal](#1-goal)
-2. [Features](#2-features)
-3. [Board and Hive-Rail: who does what](#3-board-and-hive-rail-who-does-what)
-4. [Links: DCC-EX and a LocoNet buffer](#4-links-dcc-ex-and-a-loconet-buffer)
-5. [Stop and go buttons](#5-stop-and-go-buttons)
-6. [Status LEDs and link heartbeat](#6-status-leds-and-link-heartbeat)
-7. [District transfer relays and sensor](#7-district-transfer-relays-and-sensor)
-8. [Firmware](#8-firmware)
-9. [Prototype: the 2021 board](#9-prototype-the-2021-board)
-10. [Existing projects](#10-existing-projects)
-11. [Open questions](#11-open-questions)
+1. [Goal and scope](#1-goal-and-scope)
+2. [Four ways to use the board](#2-four-ways-to-use-the-board)
+3. [Features](#3-features)
+4. [Board v2: two ESP32s](#4-board-v2-two-esp32s)
+5. [Who does what](#5-who-does-what)
+6. [Throttles](#6-throttles)
+7. [Stop and go buttons](#7-stop-and-go-buttons)
+8. [Status LEDs, OLED and link heartbeat](#8-status-leds-oled-and-link-heartbeat)
+9. [District transfer relays and sensor](#9-district-transfer-relays-and-sensor)
+10. [Firmware](#10-firmware)
+11. [v1 prototype: the 2021 board](#11-v1-prototype-the-2021-board)
+12. [Existing projects and parts sources](#12-existing-projects-and-parts-sources)
+13. [Open questions](#13-open-questions)
 
 ---
 
-## 1. Goal
+## 1. Goal and scope
 
-A **relatively cheap, all-in-one board for a FREMO module or cluster**, easy to install: one ESP32 board that is the district's command station and its LocoNet hardware interface. Hive-Rail itself always runs on a **Raspberry Pi or a PC** next to it (or later on a Pi mounted on the same board) and talks to the board over serial, WiFi or Ethernet.
+**One board that is a complete command station on its own, and a Hive-Rail node when it joins a meeting.**
+
+- **Command station:** stock **DCC-EX** (EX-CommandStation) with main and programming track outputs. It is useful without any other Hive-Rail part, at home on a layout of any size that one command station can run.
+- **Hive-Rail extras** on the same board:
+  - **LocoNet** (LocoNet-T for throttles and module devices, LocoNet-B with RailSync for boosters);
+  - **multiMAUS** support over XpressNet, and Roco's Z21 app and wlanMAUS over Wi-Fi (6);
+  - the **Hive-Rail lite node**: the district's part of the Hive-Rail mesh, without a Pi.
+- **Cheap and easy to install:** one board per district, powered from the district's track supply, with optional wired Ethernet.
+
+**Must-haves on every board:**
+
+| Connection | Why |
+| --- | --- |
+| **Main track** output | The district's own track, or the part of it the board powers itself |
+| **Programming track** output | Reading and writing decoder CVs at home and at the meeting |
+| **LocoNet-T** | 12 V for throttles (FREDs) and module devices |
+| **LocoNet-B** | RailSync with DCC for LocoNet boosters, such as Digitrax or Uhlenbrock Power |
+| **CDE booster output** | DCC for CDE boosters (Lenz, Tams, Uhlenbrock and others), with the booster's short-circuit line back (E) |
+
+Larger districts get their power from external boosters on LocoNet-B or CDE; the board's own main output serves a small district or the station area.
+
+Why two ESP32s: DCC-EX supports only the original ESP32 (ESP32-WROOM, ESP32-D0WD), which generates DCC with its RMT hardware. Putting the Hive-Rail extras on a second ESP32 keeps DCC-EX completely stock and updatable, keeps DCC timing apart from networking, and lets the node chip be chosen freely (4).
+
+This widens Hive-Rail's scope: it was a set of nodes for FREMO meetings, with a board to make one district cheap. Now the board is also a product of its own, for home layouts, and the meeting use is one of its modes.
+
+## 2. Four ways to use the board
+
+| Mode | Where | What runs | Who drives |
+| --- | --- | --- | --- |
+| **1. Command station** | Home | DCC-EX, and the node chip as LocoNet and throttle interface. No PC needed | multiMAUS, FREDs and LocoNet throttles, the Z21 app or wlanMAUS, WiThrottle apps (Engine Driver) |
+| **2. With Rocrail or JMRI** | Home | As 1, with a PC program on the network | Rocrail over **RocNet** (UDP), or Rocrail or JMRI over LocoNet over TCP or DCC-EX's own protocol. Throttles as in 1 |
+| **3. Lite node** | FREMO meeting | The node chip joins the Hive-Rail mesh itself (zenoh-pico): district power, loco register, train tracking, transfer zone, boundary signal | Throttles as in 1, under Hive-Rail's one-controller rule; the dispatcher sees the district |
+| **4. Full node** | FREMO meeting | A Raspberry Pi (or PC) runs the full Hive-Rail node; the board is its command station and its LocoNet and XpressNet interface | As 3, plus everything only a full node has: web view, dispatcher, layout tools, LocoNet over TCP clients |
+
+**Rules across the modes**
+
+- **One command station per district.** In every mode, DCC-EX on the board is the district's only command station; Hive-Rail never adds a second one.
+- **The one-controller rule applies at meetings (3, 4):** one throttle at a time per loco. DCC-EX's own WiThrottle server bypasses it and is switched off there; WiThrottle apps then connect through the node, like every other throttle.
+- **A meeting needs at least one full node, better two (open, NB-Q12).** Lite nodes run their districts, but the shared roles (throttle number allocator, fast clock master), the dispatcher's web view and the layout tools need a full node. Two full nodes keep the shared roles alive if one fails, in line with "keeps working until the last mesh node dies". Whether lite nodes may take a shared role when no full node is left is still to be decided.
+- **Several boards at home** (one per booster district): either one Pi as a full node with the boards as lite nodes, or lite nodes meshing among themselves (if zenoh-pico's peer mode is good enough, NB-Q13).
+- **Booster mode:** with a RailSync input (4), the board can also run as a DCC-EX booster for another command station, at home or for a district that runs another system.
+
+## 3. Features
+
+| Feature | Chip | Notes |
+| --- | --- | --- |
+| **DCC-EX**, main and programming track (must) | DCC-EX ESP32 | Stock, unchanged. Current sensing per output |
+| **LocoNet-T and LocoNet-B** (must) | Node ESP32, RailSync from DCC-EX | T: 12 V for throttles and devices. B: RailSync carries DCC for boosters |
+| **CDE booster output** (must) | DCC-EX ESP32 | C and D: the DCC signal for the boosters. E: a booster pulls it on a short; the board turns that into a district short (power off and report) |
+| **Z21 B-BUS** (open) | – | Roco's booster bus. Only if its electrical spec is available (NB-Q16) |
+| **multiMAUS** over XpressNet | Node ESP32 | RS-485 port; the node is the XpressNet master (6) |
+| **Z21 app and wlanMAUS** | Node ESP32 | Roco's Z21 LAN protocol over Wi-Fi (6) |
+| **Hive-Rail lite node** | Node ESP32 | Modes 3 and 1 to 2 at home with several boards |
+| **RocNet** to Rocrail | Node ESP32 | Mode 2 |
+| **Wired Ethernet** (optional) | Node ESP32 | W5500; recommended at meetings |
+| **District transfer relays and sensor** | Node ESP32 | For the [Transition Zone](Transition-Zone-Specification) (9) |
+| **Stop and go buttons** | DCC-EX ESP32 | Work even when the node chip is down (7) |
+| **Status LEDs and OLED** | Node ESP32 | Power, link, layout; fast clock and district on the screen (8) |
+| **Booster mode** (optional) | DCC-EX ESP32 | RailSync input through an optocoupler |
+
+## 4. Board v2: two ESP32s
 
 ```mermaid
 flowchart LR
-    subgraph module["FREMO module / cluster"]
-        subgraph board["Hive-Rail node board (ESP32)"]
-            DCCEX["DCC-EX (stock)<br/>DCC generation"]
-            LN["LocoNet buffer<br/>next to DCC-EX"]
-            IO["Relays, sensor,<br/>buttons, LEDs, OLED"]
+    subgraph board["Hive-Rail board v2"]
+        subgraph cs["ESP32-WROOM-32E: DCC-EX (stock)"]
+            DCC["DCC generation (RMT)"]
         end
-        PI["Raspberry Pi or PC<br/>Hive-Rail"]
-        board <-->|"DCC-EX: serial or TCP 2560<br/>LocoNet buffer: TCP 1234 or 2nd serial"| PI
-        LNB["LocoNet-B<br/>boosters (RailSync DCC)"] --- board
-        LNT["LocoNet-T<br/>throttles, module devices"] --- board
+        subgraph node["Node ESP32 (S3 or C6): Hive-Rail lite node"]
+            LN["LocoNet"]
+            XN["XpressNet master"]
+            NET["Wi-Fi, Ethernet (W5500)<br/>RocNet, Z21, zenoh-pico"]
+            IO["Relays, LEDs, OLED"]
+        end
+        node <-->|"UART: DCC-EX commands<br/>+ reset and boot lines"| cs
+        DRV["2× DRV8874<br/>main + programming"]
+        RS["MIC4426<br/>LocoNet-B RailSync"]
+        cs --> DRV
+        cs -->|"DCC signal"| RS
+        CDE["CDE driver<br/>C, D out, E in"]
+        cs <-->|"DCC signal, short"| CDE
+        BTN["Stop and go buttons"] --> cs
     end
-    PI <-->|"RocNet over Zenoh"| MESH["Other districts"]
-    RR["Rocrail"] <-->|"LocoNet TCP or RocNet"| PI
+    TRACK["Track"] --- DRV
+    LNB["LocoNet-B (boosters)"] --- RS
+    BOOST["CDE boosters"] --- CDE
+    LNT["LocoNet-T (throttles, devices)"] --- LN
+    MAUS["multiMAUS"] --- XN
+    PI["Pi (mode 4), Rocrail or JMRI (mode 2)"] --- NET
+    MESH["Hive-Rail mesh (modes 3, 4)"] --- NET
 ```
 
-**End-boss level (long term, not a requirement):** all of Hive-Rail on the ESP32 itself, with zenoh-pico for the mesh. It may not fit next to DCC generation and LocoNet; keep it in mind, but do not design for it now.
+**Parts, by block.** Taken from three designs that work: the EX-CSB1 (DCC-EX's own ESP32 board, 2025), positron96's LocoNet command station (2021, CERN-OHL) and our own 2021 board. We use their component choices, not their layouts.
 
-**Supported setups.** Inside Hive-Rail every setup is a **command station adapter** plus a **LocoNet bus adapter**; the node board only delivers both over one link. The other setups stay supported:
-
-| Setup | Command station | Module LocoNet |
+| Block | Choice | From |
 | --- | --- | --- |
-| Node board | DCC-EX on the board | LocoNet buffer on the board (TCP or second serial port) |
-| Arduino + LocoNet buffer | DCC-EX on an Arduino Mega with a motor shield, USB serial ([DCC-EX Adapter](DCC-EX-Adapter), works now) | LocoBuffer-style USB interface on the Pi or PC ([LocoNet Adapter](LocoNet-Adapter), roadmap 6.2) |
-| LocoNet central | Intellibox, Digitrax and similar | The central's own LocoNet through a USB interface |
+| DCC-EX chip | ESP32-WROOM-32E module | EX-CSB1 (the chip DCC-EX supports) |
+| Track outputs | 2× DRV8874 (main and programming), current sensing built in | EX-CSB1 |
+| RailSync input (booster mode, optional) | TLP2361 fast optocoupler | EX-CSB1 |
+| Node chip | ESP32-S3 or ESP32-C6 module (NB-Q10) | New |
+| LocoNet | LM393 comparator receiver, 2N3904 transmitter, pull-up jumper, 2 to 3 RJ12 jacks (T and B) | positron96 and our 2021 board (same circuit, IO16/IO17 on v1) |
+| LocoNet-B RailSync | MIC4426 driver fed by DCC-EX's DCC signal, current-limited to the LocoNet spec | Our 2021 board; current limit from positron96's v2 goals |
+| CDE booster output | Driver for C and D from DCC-EX's DCC signal; E through an optocoupler to a DCC-EX input, which an EX-RAIL handler turns into power off. Screw terminals | New; levels from Lenz's booster documents (NB-Q16) |
+| XpressNet (optional) | 3.3 V RS-485 transceiver with direction control, connector to match the multiMAUS (NB-Q14) | New |
+| Ethernet (optional) | W5500 on SPI, or a socket for a WIZ850io module | Our 2021 board |
+| Link between the chips | UART with DCC-EX's commands; the node drives DCC-EX's reset and boot pins, so it can reflash DCC-EX (NB-Q11) | New |
+| USB | One USB-C with a dual USB-serial chip (CH342F) for both ESP32s, auto-reset for both, ESD protection (USBLC6) | New; ESD and auto-reset from EX-CSB1 |
+| Power | Reverse-polarity P-MOSFET (AO4407C), buck regulator (TPS54302) to 5 V, 3.3 V regulator sized for two ESP32s with Wi-Fi and the W5500 (about 1 A peak) | EX-CSB1 |
+| Transfer relay driver | Two coil drivers per double-pole changeover latching relay (9) | Transition Zone |
+| Buttons, LEDs, display | Stop and go buttons, RGB status LEDs, 128x64 OLED, STEMMA QT I²C | Our 2021 board, EX-CSB1 |
 
-## 2. Features
+## 5. Who does what
 
-| Feature | Notes |
-| --- | --- |
-| ESP32 running **DCC-EX** (EX-CommandStation) | Stock DCC-EX, unchanged |
-| **LocoNet buffer** next to DCC-EX | An independent service in the same firmware image: LocoNet ↔ LbServer (TCP 1234) and optionally a second serial port (4) |
-| **DCC generation** by DCC-EX | Main output to LocoNet-B RailSync for boosters (through a MIC4426 on the prototype), optional programming track |
-| **LocoNet-B and LocoNet-T** ports | B: RailSync carries DCC for the boosters. T: 12 V for throttles and devices |
-| **OLED** | DCC-EX's own display: version, power, fast clock |
-| **District transfer relays and sensor** | For the [Transition Zone](Transition-Zone-Specification) |
-| **Stop and go buttons** | Work without Hive-Rail (5) |
-| **Status LEDs** | Power, link, layout (6) |
-| Link to Hive-Rail over **serial, WiFi or optional Ethernet** | DCC-EX handles the transports |
+**Rule:** the chips do everything **timing-critical**; the decisions are made by the node, the lite node on the node ESP32 or the full node on the Pi.
 
-## 3. Board and Hive-Rail: who does what
-
-**Rule:** the board does everything **timing-critical**, Hive-Rail makes the **decisions**.
-
-| Board (ESP32, DCC-EX) | Hive-Rail (Pi or PC) |
-| --- | --- |
-| DCC signal generation | District power policy, global emergency stop, short reporting on the mesh |
-| LocoNet bit timing and collision handling | LocoNet slot master, routing, translation to RocNet |
-| Relay pulse timing, sensor debounce | Transition zone state machine and handoff |
-| Stop and go buttons, LEDs, OLED | Fast clock master (the board displays it and writes LocoNet slot 123) |
-| Link transports | Mesh, dashboard, Rocrail |
-
-## 4. Links: DCC-EX and a LocoNet buffer
-
-**Decision (2026-10-29): LocoNet is not ported into DCC-EX.** The ESP32 runs a **LocoNet buffer next to stock DCC-EX**: one firmware image, two independent services that do not know about each other.
-
-| Link | DCC-EX | LocoNet buffer |
+| DCC-EX ESP32 | Node ESP32 | Pi (mode 4) |
 | --- | --- | --- |
-| WiFi or Ethernet | TCP 2560 (`--dccex host:2560`, works now) | TCP 1234, LbServer (standard LocoNet over TCP) |
-| USB | The board's USB serial port (works now) | A **second USB-serial chip** on another ESP32 UART, so the Pi sees two serial ports |
+| DCC generation, programming track, overload and short detection, booster short line (E) | LocoNet bit timing and collisions; XpressNet polling | Full Hive-Rail node: mesh, web view, dispatcher, layout tools |
+| Stop and go buttons (power off and on without anything else) | Relay pulse timing, sensor debounce, LEDs, OLED | Transition zone state machine and handoff (in mode 3: the node ESP32) |
+| Booster mode (RailSync input) | Modes 1 to 3: slot master, loco register, throttles, RocNet, Z21, lite node | Slot master, loco register, routing to other districts |
 
-**Implemented (2026-10-29), not yet tested on a powered bus:** `myHiveRailLocoNet.cpp` runs the LocoNet buffer in its own ESP32 task: UART2 at 16 666 baud (RX IO16 not inverted, TX IO17 inverted for the 2N3904, both configurable), waiting for a quiet bus (carrier detect plus priority delay), comparing the echo byte by byte and sending a break on a collision, and an LbServer on TCP 1234 (`SEND` → `RECEIVE` echo to all clients and `SENT OK`, or `SENT ERROR no LocoNet power` / `bus busy`). The OLED shows `LN n` (clients) or `LN off` when the bus line stays low, which means no LocoNet power (the board's 12 V). On the Hive-Rail side, `--loconet-connect <board>[:1234]` is an LbServer client that reconnects by itself and drops the echo of its own messages; the bus's slots belong to the node by default (`--loconet-connect-slots node`), for FREDs.
+## 6. Throttles
 
-- **The board is the LbServer server**, because it sits on the bus; Hive-Rail connects as a client (`--loconet-connect host:1234`, to build), as JMRI or Rocrail would. The reverse (board as a client of Hive-Rail's LbServer) would loop: Hive-Rail echoes each message to its sender, and a bus bridge would put it back on the bus.
-- Hive-Rail treats the board's LocoNet like any other LocoNet bus: slot master, power, fast clock and translation to RocNet stay in Hive-Rail. The LbServer client shares its code with the LocoBuffer serial adapter (roadmap 6.2).
-- **Fallback if only one serial link is available:** tunnel LocoNet through DCC-EX's command hook (`myFilter`) as `<U …>`/`<u …>` frames. Not planned unless the PCB ends up with one USB port and no network.
+| Throttle | How it connects | Notes |
+| --- | --- | --- |
+| **FRED, Fredi** and other LocoNet throttles | LocoNet-T | The node is the only slot master on the board's LocoNet; a FRED keeps its loco across modules ([FRED design](FRED-Throttles-and-the-Distributed-Master)) |
+| **multiMAUS** (Roco, Fleischmann) on a cable | XpressNet on RS-485 | See below |
+| **wlanMAUS**, **Z21 app** | Wi-Fi, Roco's Z21 LAN protocol (UDP) | Roco publishes the protocol. Software only: can be built on the Pi node first, without new hardware |
+| **WiThrottle apps** (Engine Driver) | Wi-Fi | At home DCC-EX's own server; at meetings through the node (2) |
 
-**FRED throttles:** the board's LocoNet is driven only by the buffer, so Hive-Rail is the only slot master on it. That removes the slot master conflict of the [FRED design](FRED-Throttles-and-the-Distributed-Master#14-the-node-board-solution-and-the-mesh-wide-slot-table), and a FRED keeps its slot when it is plugged in on another module.
+**The multiMAUS speaks XpressNet** (Roco's X-BUS). XpressNet is RS-485 at 62.5 kbit/s with 9-bit characters. The command station is the bus master and polls each handheld in turn by its bus address; a handheld only speaks when asked. With Roco's own amplifier a "master" multiMAUS is the command station itself; on another central it is an ordinary handheld, as on this board.
 
-## 5. Stop and go buttons
+- **The multiMAUS keeps its own loco library** (name and address) and selects the loco address itself; nothing assigns it, unlike a FRED. Every XpressNet command carries the loco address directly; there are no slots.
+- **It fits the loco register,** which is also keyed by address. The node passes the multiMAUS's commands to the register, tells it when another controller has the loco (XpressNet has a message for that), and forwards commands to another district when the loco has moved there, as it does for LocoNet throttles.
+- **9-bit characters on the ESP32:** its UART has no native 9-bit mode. The usual way is to set the parity per byte so that the parity bit is the ninth bit (NB-Q14).
 
-- **Stop (red, IO15):** district power off **directly on the board**, so it works even when Hive-Rail or the link is down.
-- **Go (green, IO13):** district power on (MAIN only), also directly on the board.
-- **Implemented (2026-10-29)** as an EX-RAIL script, `firmware/node-board/myAutomation.h`: `ONBUTTON(15) POWEROFF` and `ONBUTTON(13) POWERON`. Tested on the 2021 board on USB power: each press switches DCC-EX, the OLED follows, Hive-Rail shows the district as reported by DCC-EX and sends `OPC_GPON`/`OPC_GPOFF` to its LocoNet clients.
-- DCC-EX broadcasts the power change; Hive-Rail follows power changes it did not request, reports them to every node and tells its LocoNet clients.
-- **Long press on stop:** a global emergency stop. The board sends an event to Hive-Rail (for example a Hive-Rail-specific LocoNet message over the buffer link) and Hive-Rail turns it into the global stop (halt on `rn/cs/all`), because it must reach the other districts.
+## 7. Stop and go buttons
 
-## 6. Status LEDs and link heartbeat
+- **Stop (red):** district power off **directly in DCC-EX**, so it works even when the node chip, the Pi or the network is down.
+- **Go (green):** district power on (MAIN only), also directly in DCC-EX.
+- Implemented on v1 as an EX-RAIL script, `firmware/node-board/myAutomation.h`: `ONBUTTON(15) POWEROFF` and `ONBUTTON(13) POWERON`. Tested on the 2021 board on USB power: each press switches DCC-EX, the OLED follows, Hive-Rail shows the district as reported by DCC-EX and sends `OPC_GPON`/`OPC_GPOFF` to its LocoNet clients. On v2 the buttons stay on the DCC-EX chip.
+- DCC-EX broadcasts the power change; the node follows power changes it did not request, reports them to every node and tells its LocoNet clients.
+- **Long press on stop:** a global emergency stop. The node turns it into the global stop (halt on `rn/cs/all`), because it must reach the other districts.
+
+## 8. Status LEDs, OLED and link heartbeat
 
 Proposal for three RGB LEDs:
 
 | LED | Shows | Source |
 | --- | --- | --- |
-| 1 Power | green on, dark off, yellow emergency stop, red blinking short | Board (DCC-EX state) |
-| 2 Hive-Rail link | green connected, red blinking link lost | Board: the status line from Hive-Rail (implemented) |
-| 3 Layout | green all neighbours fine, yellow a neighbour stale or without power, red global stop | Hive-Rail, for example Hive-Rail-specific LocoNet messages over the buffer link |
+| 1 Power | green on, dark off, yellow emergency stop, red blinking short | DCC-EX state |
+| 2 Hive-Rail link | green connected, red blinking link lost | The node's heartbeat |
+| 3 Layout | green all neighbours fine, yellow a neighbour stale or without power, red global stop | The mesh |
 
-**LED 1 is implemented (2026-10-29)** in `myHiveRail.cpp`, not yet seen lit: the WS2812s run on the board's +5 V rail, which needs the 12 V supply. Dim green = MAIN on, dim red = off, orange blinking = short (overload), at about 10 % brightness (`LEVEL 26` of 255). The add-on reads the MAIN tracks' power from DCC-EX's track manager every 50 ms and drives the LEDs on RMT channel 6 (DCC-EX uses channels 0 to 3). The firmware boots cleanly with it and DCC generation is unaffected.
+**Link lost:** if the node is lost (on v1: Hive-Rail on the Pi; on v2: also the node chip, NB-Q2), the board puts the district in a safe state (emergency stop, value to be decided) and shows it on LED 2. LocoNet throttles need the node as slot master, so they stop working without it anyway.
 
-**Link lost:** Hive-Rail sends a heartbeat over the link. If the board misses it for about 2 s, it puts the district in a safe state (emergency stop, value to be decided) and shows it on LED 2. LocoNet throttles on the module need Hive-Rail as slot master, so they stop working without the link anyway.
+**On v1 (implemented 2026-10-29):** LED 1 in `myHiveRail.cpp`, not yet seen lit (the WS2812s run on the board's +5 V rail, which needs the 12 V supply): dim green MAIN on, dim red off, orange blinking short, at about 10 % brightness, read from DCC-EX's track manager every 50 ms, driven on RMT channel 6 (DCC-EX uses 0 to 3).
 
-### OLED screen (implemented 2026-10-29)
-
-The add-on drives the 128x64 OLED itself (DCC-EX's `OLED_DRIVER` is left out of `config.h`), so the whole screen shows the Hive-Rail layout:
+### OLED screen (implemented on v1, 2026-10-29)
 
 ```text
 ▓Hive-Rail        RN101 ★▓   title bar: module name (HIVE_RAIL_NAME), RocNet ID, ★ = allocator and clock master
@@ -126,47 +190,56 @@ The add-on drives the 128x64 OLED itself (DCC-EX's `OLED_DRIVER` is left out of 
  IP 192.168.4.1
 ```
 
-Before Hive-Rail connects (`Waiting for Hive-Rail`) and after the link is lost (blinking `HIVE-RAIL LINK LOST`), the bottom lines show the WiFi name and, every 3 s in turn, the password and the IP address: what is needed to connect.
+Before Hive-Rail connects (`Waiting for Hive-Rail`) and after the link is lost (blinking `HIVE-RAIL LINK LOST`), the bottom lines show the WiFi name and, every 3 s in turn, the password and the IP address.
 
-How it works, without changing DCC-EX's files:
+How it works on v1, without changing DCC-EX's files:
 
-- **A HAL device** (`halSetup()`, DCC-EX's `myHal.cpp` hook) gets `_loop()` calls from DCC-EX's main loop. The screen, the status LEDs and the reads of DCC-EX's track state run there, in DCC-EX's own thread. The screen has a frame buffer; one changed 128-byte page is sent per call, about 3 ms at 400 kHz, so DCC-EX's loop is never held up long.
+- **A HAL device** (`halSetup()`, DCC-EX's `myHal.cpp` hook) gets `_loop()` calls from DCC-EX's main loop. The screen, the status LEDs and the reads of DCC-EX's track state run there. One changed 128-byte page is sent per call, about 3 ms at 400 kHz.
 - **`myFilter()`** sees every command. It answers `<U 0>` with `<u 1>` (the add-on and its protocol), takes Hive-Rail's status line, and copies the fast clock from `<JC minutes rate>`.
 - **Status line from Hive-Rail, once a second:** `<U 1 rocnet nodes locos slots flags address speed dirf>`. DCC-EX accepts at most 9 parameters, so `dirf` packs F0 to F4 (bits 0 to 4) and forward (bit 7); flags are allocator (1), loco register in sync (2), emergency stop (4), register compared (8). Hive-Rail only sends it after the board answered `<U 0>`; a stock DCC-EX answers `<X>` once and gets nothing more. **The status line is also the link heartbeat:** without it for 3 s the screen and LED 2 show the link as lost.
 - Our own 5x7 font and SSD1306 driver; `HIVE_RAIL_OLED_SH1106` selects the 2-column offset of an SH1106 display.
 
-**LED 2** shows the link: green while Hive-Rail is connected, red blinking when it is lost. LED 1 shows yellow for a district emergency stop, which only Hive-Rail knows.
+On v2 the screen and the LEDs move to the node chip, which has all of this information itself, and DCC-EX needs no add-on.
 
-## 7. District transfer relays and sensor
+## 9. District transfer relays and sensor
 
-- The relays are DCC-EX outputs. A **latching relay pulse is timed on the board**, for example as an EX-RAIL sequence that Hive-Rail starts, never over the network.
-- The entry sensor is a DCC-EX sensor; DCC-EX broadcasts `<Q id>`/`<q id>` on every change.
-- The state machine stays in Hive-Rail ([Transition Zone Specification](Transition-Zone-Specification)).
+- One **double-pole changeover latching relay** per transfer block: it switches both rails, so two districts never share a conductor, and a changeover contact always breaks before it makes. DCC currents (2 to 5 A at 14 to 22 V) are well within a small relay's rating.
+- **The relay pulse is timed on the board** (node chip), never over the network.
+- The entry and clear sensors are read on the board.
+- The state machine runs in the node: on the node chip in mode 3, on the Pi in mode 4 ([Transition Zone Specification](Transition-Zone-Specification)).
 
-## 8. Firmware
+## 10. Firmware
 
-**Is EX-CommandStation the right base? (open, NB-Q8)**
+| Chip | Firmware |
+| --- | --- |
+| DCC-EX ESP32 | **Stock EX-CommandStation**, with only the user files DCC-EX provides for configuration: `config.h` (board definition) and `myAutomation.h` (stop and go buttons). Updated the normal DCC-EX way, or by the node chip through its reset and boot lines |
+| Node ESP32 | **Hive-Rail lite node:** LocoNet, XpressNet, Z21, RocNet, zenoh-pico, relays, LEDs, OLED, the modes of 2. Language and framework to be decided (NB-Q10): Rust (esp-hal, sharing `no_std` protocol crates with the Pi node) or C/C++ on ESP-IDF |
+
+### v1: one ESP32 with a DCC-EX add-on (prototype, built)
+
+**Decision (2026-10-29): LocoNet is not ported into DCC-EX.** On the single-ESP32 prototype, a **LocoNet buffer runs next to stock DCC-EX**: one firmware image, two independent services that do not know about each other.
+
+| Link | DCC-EX | LocoNet buffer |
+| --- | --- | --- |
+| WiFi or Ethernet | TCP 2560 (`--dccex host:2560`, works now) | TCP 1234, LbServer (standard LocoNet over TCP) |
+| USB | The board's USB serial port (works now) | A second USB-serial chip on another ESP32 UART |
+
+**Implemented (2026-10-29), not yet tested on a powered bus:** `myHiveRailLocoNet.cpp` runs the LocoNet buffer in its own ESP32 task: UART2 at 16 666 baud (RX IO16 not inverted, TX IO17 inverted for the 2N3904, both configurable), waiting for a quiet bus (carrier detect plus priority delay), comparing the echo byte by byte and sending a break on a collision, and an LbServer on TCP 1234 (`SEND` → `RECEIVE` echo to all clients and `SENT OK`, or `SENT ERROR no LocoNet power` / `bus busy`). The OLED shows `LN n` (clients) or `LN off` when the bus line stays low (no LocoNet power, the board's 12 V). On the Hive-Rail side, `--loconet-connect <board>[:1234]` is an LbServer client that reconnects by itself and drops the echo of its own messages; the bus's slots belong to the node by default (`--loconet-connect-slots node`), for FREDs.
+
+- **The board is the LbServer server**, because it sits on the bus; Hive-Rail connects as a client, as JMRI or Rocrail would. The reverse would loop: Hive-Rail echoes each message to its sender, and a bus bridge would put it back on the bus.
+- **Fallback if only one serial link is available:** tunnel LocoNet through DCC-EX's command hook (`myFilter`) as `<U …>`/`<u …>` frames.
+
+**Firmware options considered for v1 (NB-Q8):**
 
 | Option | Strength | Weakness |
 | --- | --- | --- |
-| A. DCC-EX + LocoNet buffer next to it | Works today, large community, mature DCC on the ESP32, little DCC code of our own, DCC-EX unchanged | Two services on one chip; text protocol not made as a machine interface (shorts only as diagnostics, no reply without tracks, no acknowledgements, `<c>` crash); its own WiThrottle controllers bypass Hive-Rail's one-controller rule and must be switched off; does not run the fast clock |
+| A. DCC-EX + LocoNet buffer next to it | Works today, large community, mature DCC on the ESP32, DCC-EX unchanged | Two services on one chip; text protocol not made as a machine interface (shorts only as diagnostics, no reply without tracks, no acknowledgements, `<c>` crash); its own WiThrottle controllers bypass the one-controller rule; does not run the fast clock |
 | B. positron96 LocoNetControlStation (MIT) | LocoNet-first, same LocoNet circuit, LocoNet over TCP built in | Its own slot server conflicts with Hive-Rail as slot master; small one-person project |
-| C. Own firmware in Rust (esp-rs) | Exactly the board's needs and a proper protocol; reuses Hive-Rail's LocoNet and RocNet code; the road to the end-boss level | Most work: DCC timing, programming track, overload handling of our own |
+| C. Own firmware in Rust (esp-rs) | Exactly the board's needs; reuses Hive-Rail's code | Most work: DCC timing, programming track, overload handling of our own |
 
-**Current direction:** stock DCC-EX stays a supported command station in every case (decision R8). The board is prototyped as option A (stock DCC-EX with a LocoNet buffer next to it) on the 2021 board, behind its own adapter in Hive-Rail so the firmware can change later. Switch to option C if the prototype hits the limits above.
+Board v2 answers most of A's weaknesses without option C: DCC-EX stays stock on its own chip, and everything else moves to the node chip.
 
-- **Stock DCC-EX plus independent extra code** in the same image: the LocoNet buffer (an existing ESP32 LocoNet library, for example positron96's MIT-licensed one, compatible with DCC-EX's GPLv3), its LbServer, buttons, LEDs and the heartbeat. It runs as its own ESP32 task; DCC-EX's code is not changed.
-- **It is an add-on, not a port.** Full LocoNet support in DCC-EX (DCC-EX understanding slots, throttles and LocoNet sensors) is not needed, because Hive-Rail does that. The buffer only passes LocoNet between the bus and TCP or serial.
-- **No DCC-EX files change.** DCC-EX includes the user file `mySetup.h` inside `setup()`, after WiFi and the DCC engine have started. One line there starts the add-on, which lives in its own file in the sketch folder:
-
-```cpp
-// mySetup.h
-extern void hiveRailBoardBegin();
-hiveRailBoardBegin();
-```
-
-  `HiveRailBoard.cpp` starts an ESP32 task with the LocoNet driver on UART2 (IO16/IO17; DCC-EX uses UART0 for USB), the LbServer on TCP 1234, and later the buttons, LEDs and heartbeat. On a DCC-EX update, `config.h`, `mySetup.h` and `HiveRailBoard.cpp` are copied over, as DCC-EX users already do with their configuration.
-**Build and flash** (the add-on lives in the Hive-Rail repo under `firmware/node-board/`; DCC-EX is an unmodified checkout next to it):
+**Build and flash v1** (the add-on lives in the Hive-Rail repo under `firmware/node-board/`; DCC-EX is an unmodified checkout next to it):
 
 ```sh
 git clone https://github.com/DCC-EX/CommandStation-EX.git ../CommandStation-EX
@@ -175,10 +248,9 @@ firmware/node-board/build.sh                                    # build
 firmware/node-board/build.sh --upload /dev/cu.usbserial-0001    # build and flash
 ```
 
-**Step 1 result (2026-10-29), DCC-EX 5.6.6 on an ESP32 DevKit with OLED:** 15 % RAM, 69 % flash. DCC-EX reports `HIVERAIL_ESP32` with tracks `A MAIN` and `B PROG` ("No current or short detection", as intended), the add-on logs `Hive-Rail board add-on started` and blinks the DevKit LED (GPIO2) from its own task on core 0. With tracks defined, `<1>`/`<0>` now answer `<p1>`/`<p0>` and the OLED shows `PWR On`/`PWR Off`; Hive-Rail shows the district power as confirmed by DCC-EX.
+**Step 1 result (2026-10-29), DCC-EX 5.6.6 on an ESP32 DevKit with OLED:** 15 % RAM, 69 % flash. DCC-EX reports `HIVERAIL_ESP32` with tracks `A MAIN` and `B PROG`, the add-on starts and runs its own task on core 0. With tracks defined, `<1>`/`<0>` answer `<p1>`/`<p0>`, the OLED shows `PWR On`/`PWR Off`, and Hive-Rail shows the district power as confirmed by DCC-EX.
 
-- To check: a second TCP server next to DCC-EX's WiFi server, and LocoNet timing next to DCC generation (the add-on task can run on the other ESP32 core).
-- **Board definition** in DCC-EX's `config.h`, for the prototype:
+Board definition in DCC-EX's `config.h` for v1:
 
 ```cpp
 // A = MAIN: DCC to LocoNet-B RailSync via MIC4426, no current sense (boosters measure)
@@ -191,7 +263,7 @@ firmware/node-board/build.sh --upload /dev/cu.usbserial-0001    # build and flas
 
 A negative enable pin (`-32`) makes the enable active-low; which polarity switches the RailSync DCC off on `<0>` is tested on the board.
 
-## 9. Prototype: the 2021 board
+## 11. v1 prototype: the 2021 board
 
 "ESP32 LocoNet Command Station" (Eagle 9.6.2, January 2021): ESP32 DevKit V1, LocoNet-T and LocoNet-B sockets, LM393 LocoNet receiver, MIC4426 RailSync driver, L6202 programming track, W5500 Ethernet, OLED, three WS2812 LEDs, red and green buttons. CAN is on the board but not needed.
 
@@ -207,24 +279,32 @@ A negative enable pin (`-32`) makes the enable active-low; which polarity switch
 
 IO34 and IO35 are input-only on the ESP32, so the W5500 reset on IO34 cannot be driven by firmware.
 
-## 10. Existing projects
+## 12. Existing projects and parts sources
 
 | Project | Relation |
 | --- | --- |
-| [IoTT RedHat++ shield and IoTT Stick](https://github.com/mesheets/IoTTStick) | Adds LocoNet to a DCC-EX Arduino with a second ESP32 (the IoTT Stick) |
-| [positron96/LocoNetControlStation](https://github.com/positron96/LocoNetControlStation) (MIT) | ESP32 LocoNet command station with its own DCC (DCC++ lineage) and the same LocoNet circuit on GPIO16/17. Source of a LocoNet library |
-| DCC-EX itself | No LocoNet support |
+| [EX-CSB1](https://dcc-ex.com/ex-csb1/index.html) ([KiCad files](https://github.com/DCC-EX/EX-CSB1)) | DCC-EX's own ESP32 command station and booster. Source of the DCC-EX side's parts: ESP32-WROOM-32E, DRV8874, TLP2361 RailSync input, USB-C with CH340C and USBLC6, AO4407C and TPS54302 power. The repository has no licence file; we use its part choices only |
+| [positron96/LocoNetControlStation](https://github.com/positron96/LocoNetControlStation) (firmware MIT, [PCB](https://oshwlab.com/positron96/loconet-command-station) CERN-OHL) | ESP32 LocoNet command station with its own DCC. Same LocoNet circuit (LM393, 2N3904, LM317L-limited RailSync, RJ12, pull-up jumper); v2 plans a socketed DevKitC, USB-PD, a switching regulator, a DIN-rail case and spare headers |
+| [IoTT RedHat++ shield and IoTT Stick](https://github.com/mesheets/IoTTStick) | Adds LocoNet to a DCC-EX Arduino with a second ESP32: the same two-chip idea |
+| DCC-EX itself | No LocoNet or XpressNet support |
 
-## 11. Open questions
+## 13. Open questions
 
 | # | Question | How it will be answered |
 | --- | --- | --- |
 | NB-Q1 | Is the stop button power off or emergency stop? | Decide with FREMO operators |
-| NB-Q2 | What does the board do when the link is lost: emergency stop, power off, or keep running? | Decide; start with emergency stop |
-| NB-Q3 | Do the LocoNet buffer and its TCP server run reliably next to DCC-EX (CPU, timing, WiFi)? | Prototype on the 2021 board |
-| NB-Q4 | Does DCC-EX support W5500 Ethernet on an ESP32, or does the Pi provide the network? | Check DCC-EX; Ethernet stays optional |
-| NB-Q5 | Pi separate, or mounted on the same board (header for a Pi Zero 2 W)? | Decide when the PCB is designed |
-| NB-Q6 | How is the module identity (name, district, RocNet ID) set without a laptop at a meeting? | Web page or OLED and buttons |
-| NB-Q7 | Second USB-serial chip for LocoNet, or LocoNet over the network only? Heartbeat and LED message format | Decide with the PCB design |
-| NB-Q8 | DCC-EX with an add-on, or own Rust firmware for the board? | Prototype with DCC-EX first, then decide (8) |
-| NB-Q9 | Does a FRED on the board's LocoNet-T get slot replies fast enough through the buffer and the network? | Measure with a real FRED (README roadmap 8.5) |
+| NB-Q2 | What does the board do when the node (Pi or node chip) is lost: emergency stop, power off, or keep running? | Decide; start with emergency stop |
+| NB-Q3 | Do the LocoNet buffer and its TCP server run reliably next to DCC-EX on one chip (v1)? | Prototype on the 2021 board |
+| NB-Q4 | Ethernet: W5500 on the node chip only, or also for DCC-EX? | v2: the node chip has the network; DCC-EX needs none |
+| NB-Q5 | Pi separate, or mounted on the board (header for a Pi Zero 2 W)? | Decide when the PCB is designed |
+| NB-Q6 | How are the mode, module name, district and RocNet ID set without a laptop? | Web page on the node chip, or OLED and buttons |
+| NB-Q7 | Heartbeat and LED message format between node and board | Decide with the v2 firmware |
+| NB-Q8 | v1 firmware: DCC-EX with an add-on, or own Rust firmware? | Answered for v2 by the second chip (10) |
+| NB-Q9 | Does a FRED get slot replies fast enough through the node? | Measure with a real FRED (README roadmap 8.5) |
+| NB-Q10 | Node chip: ESP32-S3 (two cores, PSRAM; Rust needs Espressif's compiler fork) or ESP32-C6 (RISC-V, standard Rust)? Rust or C/C++? | A zenoh-pico heartbeat prototype on each: does the dispatcher see it as a district? |
+| NB-Q11 | Which serial port does DCC-EX on the ESP32 take commands on, next to USB? If only UART0: the node chip owns UART0 and passes USB through | Check DCC-EX's source and config options |
+| NB-Q12 | Must a meeting have a full node (Pi), or may lite nodes take the shared roles when none is left? | Decide with the lite node design |
+| NB-Q13 | Is zenoh-pico's peer mode good enough for lite nodes to mesh without a Pi (several boards at home)? | Test |
+| NB-Q14 | multiMAUS: connector and pinout, bus address handling, loco library size; 9-bit characters on the node chip (parity trick) | Read Roco's and Lenz's XpressNet documents; test with a multiMAUS |
+| NB-Q15 | Is booster mode (RailSync input) worth the parts on every board? | Decide with the PCB design; footprint optional |
+| NB-Q16 | Booster outputs: CDE signal levels and the E line's behaviour (Lenz's booster documents); is Roco's B-BUS documented, and does a Märklin 6017-style booster output matter for 3-rail districts? | Read the documents; ask FREMO and 3-rail users which boosters they bring |
