@@ -1,4 +1,4 @@
-> **Status:** concept (scope widened 2026-10-31). The board is a **full DCC-EX command station with the Hive-Rail extras** (LocoNet, multiMAUS, the Hive-Rail node), usable at home and at a FREMO meeting (1, 2). **Board v2** has two ESP32s: one runs stock DCC-EX, the other the Hive-Rail lite node (4). Built so far, on the single-ESP32 **v1 prototype** (the 2021 "ESP32 LocoNet Command Station"): stock DCC-EX 5.6.6 with a Hive-Rail add-on (OLED, LEDs, buttons, LocoNet buffer), and the DCC-EX driver in Hive-Rail ([DCC-EX Adapter](DCC-EX-Adapter)).
+> **Status:** concept (scope widened 2026-10-31); **schematic draft and parts list:** [`hardware/board-v2/`](https://github.com/CuriousTimo/Hive-Rail/tree/main/hardware/board-v2) in the repository; **plan:** phases B0 to B8 (13). The board is a **full DCC-EX command station with the Hive-Rail extras** (LocoNet, multiMAUS, the Hive-Rail node), usable at home and at a FREMO meeting (1, 2). **Board v2** has two ESP32s: one runs stock DCC-EX, the other the Hive-Rail lite node (4). Built so far, on the single-ESP32 **v1 prototype** (the 2021 "ESP32 LocoNet Command Station"): stock DCC-EX 5.6.6 with a Hive-Rail add-on (OLED, LEDs, buttons, LocoNet buffer), and the DCC-EX driver in Hive-Rail ([DCC-EX Adapter](DCC-EX-Adapter)).
 
 **Contents**
 
@@ -14,7 +14,8 @@
 10. [Firmware](#10-firmware)
 11. [v1 prototype: the 2021 board](#11-v1-prototype-the-2021-board)
 12. [Existing projects and parts sources](#12-existing-projects-and-parts-sources)
-13. [Open questions](#13-open-questions)
+13. [Phases](#13-phases)
+14. [Open questions](#14-open-questions)
 
 ---
 
@@ -61,7 +62,27 @@ This widens Hive-Rail's scope: it was a set of nodes for FREMO meetings, with a 
 - **The one-controller rule applies at meetings (3, 4):** one throttle at a time per loco. DCC-EX's own WiThrottle server bypasses it and is switched off there; WiThrottle apps then connect through the node, like every other throttle.
 - **A meeting needs at least one full node, better two (open, NB-Q12).** Lite nodes run their districts, but the shared roles (throttle number allocator, fast clock master), the dispatcher's web view and the layout tools need a full node. Two full nodes keep the shared roles alive if one fails, in line with "keeps working until the last mesh node dies". Whether lite nodes may take a shared role when no full node is left is still to be decided.
 - **Several boards at home** (one per booster district): either one Pi as a full node with the boards as lite nodes, or lite nodes meshing among themselves (if zenoh-pico's peer mode is good enough, NB-Q13).
-- **Booster mode (5):** for someone who already has a Z21 or an Intellibox at home and wants more track power. The board's booster input takes the master's DCC from its B-BUS, CDE or LocoNet-B RailSync output; DCC-EX switches its outputs to booster mode when the signal is there (EX-RAIL `ONRAILSYNCON`, `SET_TRACK(A, BOOST)`). DCC-EX's booster mode on the ESP32 is still beta (DCC-EX 5.4).
+- **Booster mode (5):** for someone who already has a Z21 or an Intellibox at home and wants more track power. Details below.
+
+### Booster mode and the DCC-to-LocoNet bridge
+
+```text
+Z21 / Intellibox ──DCC──> [optocoupler] ──┬──> DCC-EX chip ──> track outputs (booster)
+                                          └──> node chip: decodes DCC
+                                                 accessory packets ──> LocoNet OPC_SW_REQ ──> LocoNet accessory decoders
+DCC-EX chip: overload ──> [optocoupler] ──> short line back to the master (B-BUS pin 4, CDE E)
+```
+
+- **The master's DCC** comes in on the booster input: the Z21's B-BUS, or an Intellibox's CDE or LocoNet-B output. A fast optocoupler keeps the two systems apart.
+- **DCC-EX passes it through in hardware:** with `BOOSTER_INPUT` set, a track in `BOOST` mode gets the input pin routed to its driver inside the ESP32's GPIO matrix (DCC-EX `TrackManager.cpp`), with no software in the path. EX-RAIL's `ONRAILSYNCON` switches the tracks to `BOOST` when the signal appears. DCC-EX keeps measuring current and cuts its own outputs on a short. DCC-EX's booster mode on the ESP32 is still beta (DCC-EX 5.4).
+- **The short line back:** EX-RAIL's `ONOVERLOAD` sets an output that pulls the master's short line through an optocoupler, so the Z21 or Intellibox sees the booster's short as from any of its own boosters.
+- **The DCC-to-LocoNet bridge:** the node chip also gets the master's DCC (one extra trace), decodes the **accessory packets** and sends them as `OPC_SW_REQ` on the board's LocoNet. Turnouts, lights and signals on LocoNet accessory decoders then follow the Z21's multiMAUS or app. The plain Z21 (white) and the z21start have no LocoNet, so for them the board is a booster and a LocoNet bridge in one.
+  - **One message per change:** the master repeats each packet; the node sends one LocoNet message per real change.
+  - **Address offset:** Roco, the Intellibox and the NMRA count accessory addresses differently (Roco by 4 for the same decoder); the offset is a setting.
+  - **Off when the master already has LocoNet on the same bus** (an Intellibox, a black Z21): every command would arrive twice. On by default only on a separate LocoNet.
+  - **One way only:** DCC has no replies; feedback from LocoNet does not reach the master this way.
+  - **Signal aspects:** DCC's extended accessory packets have no direct LocoNet equivalent; basic accessory packets (turnouts, lights, simple signals) first, an aspect mapping later.
+- **Later:** the same decoder sees the master's loco packets (address, speed, functions). A district at a meeting that runs a Z21 or an Intellibox, with the board as booster and bridge, could put its locos into Hive-Rail's loco register from what it sees on the track: Hive-Rail with any DCC central. DCC-EX's own sniffer already decodes loco and accessory packets from the booster input (`DCCDecoder.cpp`), which is worth comparing with the node's.
 
 ## 3. Features
 
@@ -118,16 +139,16 @@ flowchart LR
 | Block | Choice | From |
 | --- | --- | --- |
 | DCC-EX chip | ESP32-WROOM-32E module | EX-CSB1 (the chip DCC-EX supports) |
-| Track outputs | 2× DRV8874 (main and programming), current sensing built in | EX-CSB1 |
+| Track outputs | 2× DRV8874 (main and programming), current sensing built in, **on EX-CSB1's pins**, so DCC-EX's `EXCSB1` definition holds for them; a third DCC-EX track (no driver) feeds the booster buses, so they switch off with the district | EX-CSB1 |
 | Booster input (mode 5) | DCC in through a TLP2361 fast optocoupler (accepts C and D, or one DCC wire and ground); short line out through an optocoupler's open-collector transistor, for the master's E or overload input. Screw terminals plus the Roco 4-pole B-BUS socket (NB-Q16) | EX-CSB1 (TLP2361); short line new |
-| Node chip | ESP32-S3 or ESP32-C6 module (NB-Q10) | New |
+| Node chip | ESP32-S3-WROOM-1-N8R2 in the draft: the node needs three UARTs (LocoNet, XpressNet, the DCC-EX link); the ESP32-C6 has two plus a limited low-power one (NB-Q10) | New |
 | LocoNet | LM393 comparator receiver, 2N3904 transmitter, pull-up jumper, 2 to 3 RJ12 jacks (T and B) | positron96 and our 2021 board (same circuit, IO16/IO17 on v1) |
 | LocoNet-B RailSync | MIC4426 driver fed by DCC-EX's DCC signal, current-limited to the LocoNet spec | Our 2021 board; current limit from positron96's v2 goals |
 | CDE booster output | Driver for C and D from DCC-EX's DCC signal; E through an optocoupler to a DCC-EX input, which an EX-RAIL handler turns into power off. Screw terminals | New; levels from Lenz's booster documents (NB-Q16) |
 | XpressNet (optional) | 3.3 V RS-485 transceiver with direction control, connector to match the multiMAUS (NB-Q14) | New |
 | Ethernet (optional) | W5500 on SPI, or a socket for a WIZ850io module | Our 2021 board |
-| Link between the chips | UART with DCC-EX's commands; the node drives DCC-EX's reset and boot pins, so it can reflash DCC-EX (NB-Q11) | New |
-| USB | One USB-C with a dual USB-serial chip (CH342F) for both ESP32s, auto-reset for both, ESD protection (USBLC6) | New; ESD and auto-reset from EX-CSB1 |
+| Link between the chips | UART: DCC-EX's `SERIAL2_COMMANDS` takes commands on GPIO16/17 next to USB. The node can reset DCC-EX | New |
+| USB | One USB-C with a USB hub (CH334F): the node chip on its native USB, DCC-EX through a CH340C with auto-reset; ESD protection (USBLC6) | New; ESD, CH340C and auto-reset from EX-CSB1 |
 | Power | Reverse-polarity P-MOSFET (AO4407C), buck regulator (TPS54302) to 5 V, 3.3 V regulator sized for two ESP32s with Wi-Fi and the W5500 (about 1 A peak) | EX-CSB1 |
 | Transfer relay driver | Two coil drivers per double-pole changeover latching relay (9) | Transition Zone |
 | Buttons, LEDs, display | Stop and go buttons, RGB status LEDs, 128x64 OLED, STEMMA QT I²C | Our 2021 board, EX-CSB1 |
@@ -309,7 +330,25 @@ IO34 and IO35 are input-only on the ESP32, so the W5500 reset on IO34 cannot be 
 | [IoTT RedHat++ shield and IoTT Stick](https://github.com/mesheets/IoTTStick) | Adds LocoNet to a DCC-EX Arduino with a second ESP32: the same two-chip idea |
 | DCC-EX itself | No LocoNet or XpressNet support |
 
-## 13. Open questions
+## 13. Phases
+
+Each phase ends with something that works and can be used. Mode 1 (a command station at home) comes first: it is useful on its own, and everything later builds on it.
+
+| Phase | Goal | Done when |
+| --- | --- | --- |
+| **B0. Specs and measurements** | Close the open hardware questions before the PCB: CDE and B-BUS levels and connectors (NB-Q16), the X-BUS cable and the 9-bit trick (NB-Q14), LocoNet-T supply and bus pull-up current, the node chip (NB-Q10) | Measurements on a Z21, a multiMAUS, a Lenz or Digikeijs booster and an Intellibox are in this page; a zenoh-pico heartbeat from the chosen node chip shows as a district on the dispatcher |
+| **B1. Breadboard prototype** | Both chips on development boards: an ESP32 DevKit with DRV8874 breakouts on EX-CSB1's pins running stock DCC-EX, an ESP32-S3 DevKit as the node with the LocoNet circuit of the 2021 board. Lite node firmware skeleton: the DCC-EX link (`SERIAL2_COMMANDS`), LocoNet buffer, OLED | A loco runs on main, CVs read on programming, a FRED drives through the node as slot master |
+| **B2. Schematic and PCB rev A** | KiCad schematic and layout from the [draft](https://github.com/CuriousTimo/Hive-Rail/tree/main/hardware/board-v2), reviewed; five boards assembled at JLCPCB | Boards delivered |
+| **B3. Bring-up: mode 1** | Every block of rev A tested: power, both tracks, LocoNet-T and -B, CDE and B-BUS out with a real booster, stop and go, LEDs, OLED, USB flashing of both chips | The board runs a home layout as its only command station |
+| **B4. Throttles** | Z21 LAN protocol (Z21 app, wlanMAUS), then the multiMAUS on XpressNet, both into the loco register with the one-controller rule | A multiMAUS and the Z21 app drive locos next to a FRED |
+| **B5. Booster mode and the bridge: mode 5** | Booster input with the short line back; DCC-to-LocoNet bridge for accessory packets | The board boosts a Z21 and an Intellibox; a Z21 switches a LocoNet turnout decoder; a booster short shows on the master |
+| **B6. Home with a PC: mode 2** | RocNet to Rocrail, LocoNet over TCP for Rocrail and JMRI, from the node chip | Rocrail and JMRI each run a home layout through the board |
+| **B7. Meetings: modes 3 and 4** | Lite node on the mesh (zenoh-pico): district power, loco register, transfer relays and sensors, boundary signal. Full node with a Pi using the board as command station and interface | Two boards and a Pi run a bench layout across a district border, with a train handed over |
+| **B8. Rev B and builders' documents** | Fixes from B3 to B7 in a second PCB revision; assembly and setup guides for module owners | A small batch for a FREMO trial |
+
+The software phases of the Hive-Rail roadmap (README) run alongside: train tracking (Phase T) and the transfer zone are needed for B7; the Z21 protocol (8.10) can start on the Pi node before B4.
+
+## 14. Open questions
 
 | # | Question | How it will be answered |
 | --- | --- | --- |
@@ -322,10 +361,11 @@ IO34 and IO35 are input-only on the ESP32, so the W5500 reset on IO34 cannot be 
 | NB-Q7 | Heartbeat and LED message format between node and board | Decide with the v2 firmware |
 | NB-Q8 | v1 firmware: DCC-EX with an add-on, or own Rust firmware? | Answered for v2 by the second chip (10) |
 | NB-Q9 | Does a FRED get slot replies fast enough through the node? | Measure with a real FRED (README roadmap 8.5) |
-| NB-Q10 | Node chip: ESP32-S3 (two cores, PSRAM; Rust needs Espressif's compiler fork) or ESP32-C6 (RISC-V, standard Rust)? Rust or C/C++? | A zenoh-pico heartbeat prototype on each: does the dispatcher see it as a district? |
-| NB-Q11 | Which serial port does DCC-EX on the ESP32 take commands on, next to USB? If only UART0: the node chip owns UART0 and passes USB through | Check DCC-EX's source and config options |
+| NB-Q10 | Node chip: ESP32-S3 (two cores, PSRAM, three UARTs; Rust needs Espressif's compiler fork) or ESP32-C6 (RISC-V, standard Rust, but two UARTs plus a low-power one)? Rust or C/C++? | The draft uses the S3 for its three UARTs. A zenoh-pico heartbeat on it decides the language (B0) |
+| NB-Q11 | ~~Which serial port does DCC-EX on the ESP32 take commands on, next to USB?~~ **Answered (2026-10-31):** `SERIAL2_COMMANDS` opens Serial2 on GPIO16/17 at 115 200 baud (DCC-EX `SerialManager.cpp`) | – |
 | NB-Q12 | Must a meeting have a full node (Pi), or may lite nodes take the shared roles when none is left? | Decide with the lite node design |
 | NB-Q13 | Is zenoh-pico's peer mode good enough for lite nodes to mesh without a Pi (several boards at home)? | Test |
 | NB-Q14 | multiMAUS: connector and pinout, bus address handling, loco library size; 9-bit characters on the node chip (parity trick) | Read Roco's and Lenz's XpressNet documents; test with a multiMAUS |
 | NB-Q15 | ~~Is booster mode worth the parts on every board?~~ **Decided (2026-10-31): yes**, for home users with a Z21 or an Intellibox who use the board as a booster (mode 5). About a euro in parts | – |
 | NB-Q16 | Booster outputs: CDE signal levels and the E line's behaviour (Lenz's booster documents); is Roco's B-BUS documented, and does a Märklin 6017-style booster output matter for 3-rail districts? | Read the documents; ask FREMO and 3-rail users which boosters they bring |
+| NB-Q17 | Booster mode: does DCC-EX pass the signal in hardware? Who drives the short line back? | **Answered (2026-10-31):** hardware (GPIO matrix, `TrackManager.cpp`); the short line from EX-RAIL's `ONOVERLOAD`. To test in B5 |
