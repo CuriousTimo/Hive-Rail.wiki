@@ -1,0 +1,572 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -32 1212 398" width="1697" height="557">
+<title>District border on double track: timo-2e96-border (MacBook) joined to anna-2e96-border (Windows)</title>
+<style>
+  .sp-tile { fill: #c8c8c8; stroke: #a4a4a4; stroke-width: 0.4; }
+  .sp-bar { fill: none; stroke: #141414; stroke-width: 5; stroke-linecap: butt; stroke-linejoin: miter; }
+  .sp-band { fill: #141414; }
+  .sp-lamp { fill: none; stroke: #6f6f6f; stroke-width: 2; stroke-linecap: butt; stroke-linejoin: round; }
+  .route .sp-lamp { stroke: #f0d24a; }
+  .occupied .sp-lamp { stroke: #e2271c; }
+  .straight .sp-lamp.diverging, .diverging .sp-lamp.straight { stroke: #6f6f6f; }
+  .sp-pos { fill: none; stroke: #8a7a2a; stroke-width: 0.8; }
+  .straight .sp-pos.straight, .diverging .sp-pos.diverging { fill: #f0d24a; stroke: #6b5a10; }
+  .occupied.straight .sp-pos.straight, .occupied.diverging .sp-pos.diverging { fill: #e2271c; stroke: #6b1410; }
+  .sp-point { fill: #141414; stroke: #e8e8e8; stroke-width: 1.1; }
+  .sp-head { fill: #141414; }
+  .sp-mast { fill: none; stroke: #141414; stroke-width: 1.3; }
+  .sp-foot { fill: none; stroke: #8a7a2a; stroke-width: 0.8; }
+  .locked .sp-foot { fill: #f0d24a; }
+  .sp-road { fill: #707070; }
+  .sp-lc-lamp { fill: none; stroke: #8a7a2a; stroke-width: 0.8; }
+  .closed .sp-lc-lamp { fill: #f0d24a; }
+  .sp-joint { stroke: #c8c8c8; stroke-width: 1.2; }
+  .sp-district-a { fill: var(--district-a, #20c5b5); }
+  .sp-district-b { fill: var(--district-b, #a77bff); }
+  .sp-pf { display: none; fill: #e9e6dc; }
+  .sp-pf-edge { display: none; stroke: #f5f1e6; stroke-width: 1.1; stroke-dasharray: 3 2; }
+  .platform-top .sp-pf.sp-pf-top, .platform-bottom .sp-pf.sp-pf-bottom,
+  .platform-top .sp-pf-edge.sp-pf-top, .platform-bottom .sp-pf-edge.sp-pf-bottom { display: inline; }
+  .sp-plate { fill: #f6f6f6; stroke: #8e8e8e; stroke-width: 0.4; }
+  .sp-plate-text { fill: #141414; font: 7.5px sans-serif; text-anchor: middle; }
+  .sp-number-box { fill: #111111; stroke: #3c3c3c; stroke-width: 0.8; }
+  .sp-number { fill: #ff3b2f; font: bold 7.5px monospace; text-anchor: middle; }
+  .sp-post { fill: none; stroke: #3c3c3c; stroke-width: 1.4; stroke-linecap: round; }
+  .sp-bulb { fill: #e4e4e4; stroke: #3c3c3c; stroke-width: 0.8; }
+  .sp-glow { display: none; fill: #ffd34d; opacity: 0.35; }
+  .sp-socket { fill: #8e8e8e; stroke: #3c3c3c; stroke-width: 0.6; }
+  .sp-thread { fill: none; stroke: #3c3c3c; stroke-width: 0.6; }
+  .on .sp-bulb { fill: #ffd34d; }
+  .on .sp-glow { display: inline; }
+  .sp-mill { fill: #8b6b4a; stroke: #3c2e20; stroke-width: 0.8; }
+  .sp-sails { stroke: #3c2e20; stroke-width: 1; fill: #f3eee2; }
+  .on .sp-sails { animation: sp-spin 3s linear infinite; transform-origin: 16px 11px; }
+  .sp-action-box { fill: #1d2a3a; stroke: #5a6b80; stroke-width: 1; }
+  .sp-action-icon { fill: #8fa2b8; }
+  .on .sp-action-box { stroke: #ffd34d; stroke-width: 1.6; }
+  .on .sp-action-icon { fill: #ffd34d; }
+  @keyframes sp-spin { to { transform: rotate(360deg); } }
+  .sp-sensor-free { fill: #34d058; stroke: #141414; stroke-width: 0.9; }
+  .sp-sensor-on { display: none; }
+  .occupied .sp-sensor-free { display: none; }
+  .occupied .sp-sensor-on { display: inline; }
+  .sp-sensor-glow { fill: #c80000; stroke: #141414; stroke-width: 0.9; }
+  .sp-sensor-core { fill: #ff2a1a; }
+  .sp-sensor-hot { fill: #ff8a00; }
+
+  .sf-screen { fill: #0d0d0d; stroke: #3a3a3a; stroke-width: 0.8; }
+  .sf-mast { fill: #8a8a8a; }
+  .sf-lamp { fill: #262626; stroke: #3c3c3c; stroke-width: 0.6; }
+  .sf-option { display: none; }
+  .sh-lamp .sf-option.sh-lamp, .extra-lamp .sf-option.extra-lamp { display: inline; }
+  /* H/V main */
+  .hp0 .sf-red1, .hp0 .sf-red2 { fill: #ff2a1f; }
+  .hp0.sh1 .sf-red2, .one-red.hp0 .sf-red2 { fill: #262626; }
+  .hp1 .sf-green, .hp2 .sf-green { fill: #2fe05a; }
+  .hp2 .sf-yellow { fill: #ffbf1a; }
+  .sh1 .sf-white { fill: #f6f6f6; }
+  /* H/V distant */
+  .vr0 .sf-ll.sf-vr-yellow, .vr0 .sf-ur.sf-vr-yellow, .vr2 .sf-ll.sf-vr-yellow { fill: #ffbf1a; }
+  .vr1 .sf-ll.sf-vr-green, .vr1 .sf-ur.sf-vr-green, .vr2 .sf-ur.sf-vr-green { fill: #2fe05a; }
+  .short .sf-extra { fill: #f6f6f6; }
+  .hp0 .sf-on-main .sf-vr-yellow, .hp0 .sf-on-main .sf-vr-green { fill: #262626; }
+  /* Ks */
+  .hp0 .sf-ks-red { fill: #ff2a1f; }
+  .ks1 .sf-ks-green { fill: #2fe05a; }
+  .ks2 .sf-ks-yellow { fill: #ffbf1a; }
+  /* light shunting signal */
+  .sh0 .sf-sh-red, .hp0 .sf-sh-red { fill: #ff2a1f; }
+  
+  .tile-label { fill: #1d1d1d; font: 5.5px Helvetica, Arial, sans-serif; }
+  .end-label { fill: #ffffff; font: bold 9px Helvetica, Arial, sans-serif; }
+  .module-name { fill: #ffffff; font: bold 9px Helvetica, Arial, sans-serif; }
+</style>
+<rect x="-14" y="-32" width="1212" height="398" rx="6" fill="#8e8e8e"/>
+<g transform="translate(0 0)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/><rect class="sp-tile" x="64" y="0" width="32" height="32"/><rect class="sp-tile" x="96" y="0" width="32" height="32"/><rect class="sp-tile" x="128" y="0" width="32" height="32"/><rect class="sp-tile" x="160" y="0" width="32" height="32"/><rect class="sp-tile" x="192" y="0" width="32" height="32"/><rect class="sp-tile" x="224" y="0" width="32" height="32"/><rect class="sp-tile" x="256" y="0" width="32" height="32"/><rect class="sp-tile" x="288" y="0" width="32" height="32"/><rect class="sp-tile" x="320" y="0" width="32" height="32"/><rect class="sp-tile" x="352" y="0" width="32" height="32"/><rect class="sp-tile" x="384" y="0" width="32" height="32"/><rect class="sp-tile" x="416" y="0" width="32" height="32"/><rect class="sp-tile" x="448" y="0" width="32" height="32"/><rect class="sp-tile" x="480" y="0" width="32" height="32"/><rect class="sp-tile" x="512" y="0" width="32" height="32"/><rect class="sp-tile" x="544" y="0" width="32" height="32"/><rect class="sp-tile" x="0" y="32" width="32" height="32"/><rect class="sp-tile" x="32" y="32" width="32" height="32"/><rect class="sp-tile" x="64" y="32" width="32" height="32"/><rect class="sp-tile" x="96" y="32" width="32" height="32"/><rect class="sp-tile" x="128" y="32" width="32" height="32"/><rect class="sp-tile" x="160" y="32" width="32" height="32"/><rect class="sp-tile" x="192" y="32" width="32" height="32"/><rect class="sp-tile" x="224" y="32" width="32" height="32"/><rect class="sp-tile" x="256" y="32" width="32" height="32"/><rect class="sp-tile" x="288" y="32" width="32" height="32"/><rect class="sp-tile" x="320" y="32" width="32" height="32"/><rect class="sp-tile" x="352" y="32" width="32" height="32"/><rect class="sp-tile" x="384" y="32" width="32" height="32"/><rect class="sp-tile" x="416" y="32" width="32" height="32"/><rect class="sp-tile" x="448" y="32" width="32" height="32"/><rect class="sp-tile" x="480" y="32" width="32" height="32"/><rect class="sp-tile" x="512" y="32" width="32" height="32"/><rect class="sp-tile" x="544" y="32" width="32" height="32"/><rect class="sp-tile" x="0" y="64" width="32" height="32"/><rect class="sp-tile" x="32" y="64" width="32" height="32"/><rect class="sp-tile" x="64" y="64" width="32" height="32"/><rect class="sp-tile" x="96" y="64" width="32" height="32"/><rect class="sp-tile" x="128" y="64" width="32" height="32"/><rect class="sp-tile" x="160" y="64" width="32" height="32"/><rect class="sp-tile" x="192" y="64" width="32" height="32"/><rect class="sp-tile" x="224" y="64" width="32" height="32"/><rect class="sp-tile" x="256" y="64" width="32" height="32"/><rect class="sp-tile" x="288" y="64" width="32" height="32"/><rect class="sp-tile" x="320" y="64" width="32" height="32"/><rect class="sp-tile" x="352" y="64" width="32" height="32"/><rect class="sp-tile" x="384" y="64" width="32" height="32"/><rect class="sp-tile" x="416" y="64" width="32" height="32"/><rect class="sp-tile" x="448" y="64" width="32" height="32"/><rect class="sp-tile" x="480" y="64" width="32" height="32"/><rect class="sp-tile" x="512" y="64" width="32" height="32"/><rect class="sp-tile" x="544" y="64" width="32" height="32"/><rect class="sp-tile" x="0" y="96" width="32" height="32"/><rect class="sp-tile" x="32" y="96" width="32" height="32"/><rect class="sp-tile" x="64" y="96" width="32" height="32"/><rect class="sp-tile" x="96" y="96" width="32" height="32"/><rect class="sp-tile" x="128" y="96" width="32" height="32"/><rect class="sp-tile" x="160" y="96" width="32" height="32"/><rect class="sp-tile" x="192" y="96" width="32" height="32"/><rect class="sp-tile" x="224" y="96" width="32" height="32"/><rect class="sp-tile" x="256" y="96" width="32" height="32"/><rect class="sp-tile" x="288" y="96" width="32" height="32"/><rect class="sp-tile" x="320" y="96" width="32" height="32"/><rect class="sp-tile" x="352" y="96" width="32" height="32"/><rect class="sp-tile" x="384" y="96" width="32" height="32"/><rect class="sp-tile" x="416" y="96" width="32" height="32"/><rect class="sp-tile" x="448" y="96" width="32" height="32"/><rect class="sp-tile" x="480" y="96" width="32" height="32"/><rect class="sp-tile" x="512" y="96" width="32" height="32"/><rect class="sp-tile" x="544" y="96" width="32" height="32"/><rect class="sp-tile" x="0" y="128" width="32" height="32"/><rect class="sp-tile" x="32" y="128" width="32" height="32"/><rect class="sp-tile" x="64" y="128" width="32" height="32"/><rect class="sp-tile" x="96" y="128" width="32" height="32"/><rect class="sp-tile" x="128" y="128" width="32" height="32"/><rect class="sp-tile" x="160" y="128" width="32" height="32"/><rect class="sp-tile" x="192" y="128" width="32" height="32"/><rect class="sp-tile" x="224" y="128" width="32" height="32"/><rect class="sp-tile" x="256" y="128" width="32" height="32"/><rect class="sp-tile" x="288" y="128" width="32" height="32"/><rect class="sp-tile" x="320" y="128" width="32" height="32"/><rect class="sp-tile" x="352" y="128" width="32" height="32"/><rect class="sp-tile" x="384" y="128" width="32" height="32"/><rect class="sp-tile" x="416" y="128" width="32" height="32"/><rect class="sp-tile" x="448" y="128" width="32" height="32"/><rect class="sp-tile" x="480" y="128" width="32" height="32"/><rect class="sp-tile" x="512" y="128" width="32" height="32"/><rect class="sp-tile" x="544" y="128" width="32" height="32"/><rect class="sp-tile" x="0" y="160" width="32" height="32"/><rect class="sp-tile" x="32" y="160" width="32" height="32"/><rect class="sp-tile" x="64" y="160" width="32" height="32"/><rect class="sp-tile" x="96" y="160" width="32" height="32"/><rect class="sp-tile" x="128" y="160" width="32" height="32"/><rect class="sp-tile" x="160" y="160" width="32" height="32"/><rect class="sp-tile" x="192" y="160" width="32" height="32"/><rect class="sp-tile" x="224" y="160" width="32" height="32"/><rect class="sp-tile" x="256" y="160" width="32" height="32"/><rect class="sp-tile" x="288" y="160" width="32" height="32"/><rect class="sp-tile" x="320" y="160" width="32" height="32"/><rect class="sp-tile" x="352" y="160" width="32" height="32"/><rect class="sp-tile" x="384" y="160" width="32" height="32"/><rect class="sp-tile" x="416" y="160" width="32" height="32"/><rect class="sp-tile" x="448" y="160" width="32" height="32"/><rect class="sp-tile" x="480" y="160" width="32" height="32"/><rect class="sp-tile" x="512" y="160" width="32" height="32"/><rect class="sp-tile" x="544" y="160" width="32" height="32"/><rect class="sp-tile" x="0" y="192" width="32" height="32"/><rect class="sp-tile" x="32" y="192" width="32" height="32"/><rect class="sp-tile" x="64" y="192" width="32" height="32"/><rect class="sp-tile" x="96" y="192" width="32" height="32"/><rect class="sp-tile" x="128" y="192" width="32" height="32"/><rect class="sp-tile" x="160" y="192" width="32" height="32"/><rect class="sp-tile" x="192" y="192" width="32" height="32"/><rect class="sp-tile" x="224" y="192" width="32" height="32"/><rect class="sp-tile" x="256" y="192" width="32" height="32"/><rect class="sp-tile" x="288" y="192" width="32" height="32"/><rect class="sp-tile" x="320" y="192" width="32" height="32"/><rect class="sp-tile" x="352" y="192" width="32" height="32"/><rect class="sp-tile" x="384" y="192" width="32" height="32"/><rect class="sp-tile" x="416" y="192" width="32" height="32"/><rect class="sp-tile" x="448" y="192" width="32" height="32"/><rect class="sp-tile" x="480" y="192" width="32" height="32"/><rect class="sp-tile" x="512" y="192" width="32" height="32"/><rect class="sp-tile" x="544" y="192" width="32" height="32"/><rect class="sp-tile" x="0" y="224" width="32" height="32"/><rect class="sp-tile" x="32" y="224" width="32" height="32"/><rect class="sp-tile" x="64" y="224" width="32" height="32"/><rect class="sp-tile" x="96" y="224" width="32" height="32"/><rect class="sp-tile" x="128" y="224" width="32" height="32"/><rect class="sp-tile" x="160" y="224" width="32" height="32"/><rect class="sp-tile" x="192" y="224" width="32" height="32"/><rect class="sp-tile" x="224" y="224" width="32" height="32"/><rect class="sp-tile" x="256" y="224" width="32" height="32"/><rect class="sp-tile" x="288" y="224" width="32" height="32"/><rect class="sp-tile" x="320" y="224" width="32" height="32"/><rect class="sp-tile" x="352" y="224" width="32" height="32"/><rect class="sp-tile" x="384" y="224" width="32" height="32"/><rect class="sp-tile" x="416" y="224" width="32" height="32"/><rect class="sp-tile" x="448" y="224" width="32" height="32"/><rect class="sp-tile" x="480" y="224" width="32" height="32"/><rect class="sp-tile" x="512" y="224" width="32" height="32"/><rect class="sp-tile" x="544" y="224" width="32" height="32"/><rect class="sp-tile" x="0" y="256" width="32" height="32"/><rect class="sp-tile" x="32" y="256" width="32" height="32"/><rect class="sp-tile" x="64" y="256" width="32" height="32"/><rect class="sp-tile" x="96" y="256" width="32" height="32"/><rect class="sp-tile" x="128" y="256" width="32" height="32"/><rect class="sp-tile" x="160" y="256" width="32" height="32"/><rect class="sp-tile" x="192" y="256" width="32" height="32"/><rect class="sp-tile" x="224" y="256" width="32" height="32"/><rect class="sp-tile" x="256" y="256" width="32" height="32"/><rect class="sp-tile" x="288" y="256" width="32" height="32"/><rect class="sp-tile" x="320" y="256" width="32" height="32"/><rect class="sp-tile" x="352" y="256" width="32" height="32"/><rect class="sp-tile" x="384" y="256" width="32" height="32"/><rect class="sp-tile" x="416" y="256" width="32" height="32"/><rect class="sp-tile" x="448" y="256" width="32" height="32"/><rect class="sp-tile" x="480" y="256" width="32" height="32"/><rect class="sp-tile" x="512" y="256" width="32" height="32"/><rect class="sp-tile" x="544" y="256" width="32" height="32"/><rect class="sp-tile" x="0" y="288" width="32" height="32"/><rect class="sp-tile" x="32" y="288" width="32" height="32"/><rect class="sp-tile" x="64" y="288" width="32" height="32"/><rect class="sp-tile" x="96" y="288" width="32" height="32"/><rect class="sp-tile" x="128" y="288" width="32" height="32"/><rect class="sp-tile" x="160" y="288" width="32" height="32"/><rect class="sp-tile" x="192" y="288" width="32" height="32"/><rect class="sp-tile" x="224" y="288" width="32" height="32"/><rect class="sp-tile" x="256" y="288" width="32" height="32"/><rect class="sp-tile" x="288" y="288" width="32" height="32"/><rect class="sp-tile" x="320" y="288" width="32" height="32"/><rect class="sp-tile" x="352" y="288" width="32" height="32"/><rect class="sp-tile" x="384" y="288" width="32" height="32"/><rect class="sp-tile" x="416" y="288" width="32" height="32"/><rect class="sp-tile" x="448" y="288" width="32" height="32"/><rect class="sp-tile" x="480" y="288" width="32" height="32"/><rect class="sp-tile" x="512" y="288" width="32" height="32"/><rect class="sp-tile" x="544" y="288" width="32" height="32"/><rect class="sp-tile" x="0" y="320" width="32" height="32"/><rect class="sp-tile" x="32" y="320" width="32" height="32"/><rect class="sp-tile" x="64" y="320" width="32" height="32"/><rect class="sp-tile" x="96" y="320" width="32" height="32"/><rect class="sp-tile" x="128" y="320" width="32" height="32"/><rect class="sp-tile" x="160" y="320" width="32" height="32"/><rect class="sp-tile" x="192" y="320" width="32" height="32"/><rect class="sp-tile" x="224" y="320" width="32" height="32"/><rect class="sp-tile" x="256" y="320" width="32" height="32"/><rect class="sp-tile" x="288" y="320" width="32" height="32"/><rect class="sp-tile" x="320" y="320" width="32" height="32"/><rect class="sp-tile" x="352" y="320" width="32" height="32"/><rect class="sp-tile" x="384" y="320" width="32" height="32"/><rect class="sp-tile" x="416" y="320" width="32" height="32"/><rect class="sp-tile" x="448" y="320" width="32" height="32"/><rect class="sp-tile" x="480" y="320" width="32" height="32"/><rect class="sp-tile" x="512" y="320" width="32" height="32"/><rect class="sp-tile" x="544" y="320" width="32" height="32"/><g transform="translate(0 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(32 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(64 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(96 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(128 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M4 16 H10 M22 16 H28"/>
+  <circle class="sp-sensor-free" cx="16" cy="16" r="3.6"/>
+  <g class="sp-sensor-on">
+    <circle class="sp-sensor-glow" cx="16" cy="16" r="6.2"/>
+    <circle class="sp-sensor-core" cx="16" cy="16" r="4.2"/>
+    <circle class="sp-sensor-hot" cx="15" cy="15" r="1.8"/>
+  </g></g><g transform="translate(160 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(192 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(224 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(256 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(288 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M3 16 H13 M19 16 H29"/>
+  <path class="sp-joint" d="M16 12 V20"/>
+  <rect class="sp-district-a" x="3" y="22.5" width="10" height="3"/>
+  <rect class="sp-district-b" x="19" y="22.5" width="10" height="3"/></g><g transform="translate(320 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(352 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(384 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(416 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(448 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(480 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(512 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M4 16 H10 M22 16 H28"/>
+  <circle class="sp-sensor-free" cx="16" cy="16" r="3.6"/>
+  <g class="sp-sensor-on">
+    <circle class="sp-sensor-glow" cx="16" cy="16" r="6.2"/>
+    <circle class="sp-sensor-core" cx="16" cy="16" r="4.2"/>
+    <circle class="sp-sensor-hot" cx="15" cy="15" r="1.8"/>
+  </g></g><g transform="translate(544 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(0 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(32 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(64 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(96 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(128 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M4 16 H10 M22 16 H28"/>
+  <circle class="sp-sensor-free" cx="16" cy="16" r="3.6"/>
+  <g class="sp-sensor-on">
+    <circle class="sp-sensor-glow" cx="16" cy="16" r="6.2"/>
+    <circle class="sp-sensor-core" cx="16" cy="16" r="4.2"/>
+    <circle class="sp-sensor-hot" cx="15" cy="15" r="1.8"/>
+  </g></g><g transform="translate(160 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(192 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(224 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(256 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(288 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(320 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(352 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(384 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(416 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(448 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(480 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H64"/>
+  <path class="sp-lamp" d="M5 16 H59"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(42.25 19.4) rotate(90) scale(0.2583)">
+<rect class="sf-mast" x="22" y="76" width="4" height="74"/>
+  <g transform="translate(4 0)">
+
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="58" r="4.4"/>
+  <circle class="sf-lamp sf-green" cx="25.5" cy="58" r="4.4"/>
+  </g>
+  <g class="sf-on-main" transform="translate(2 94) scale(0.75)">
+
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g>
+  </g></g><g transform="translate(544 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><text class="tile-label" x="144" y="166.5" text-anchor="middle">2 T</text><text class="tile-label" x="528" y="166.5" text-anchor="middle">IR 2</text><text class="tile-label" x="144" y="198.5" text-anchor="middle">1 R</text><text class="tile-label" x="512" y="198.5" text-anchor="middle">13</text><text class="end-label" x="-7" y="179.0" text-anchor="middle">A</text><text class="end-label" x="583" y="179.0" text-anchor="middle">B</text><text class="end-label" x="-7" y="211.0" text-anchor="middle">A</text><text class="end-label" x="583" y="211.0" text-anchor="middle">B</text><text class="module-name" x="0" y="-22">Double track, district border (MacBook side) (timo-2e96-border)</text></g>
+<g transform="translate(608 0)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/><rect class="sp-tile" x="64" y="0" width="32" height="32"/><rect class="sp-tile" x="96" y="0" width="32" height="32"/><rect class="sp-tile" x="128" y="0" width="32" height="32"/><rect class="sp-tile" x="160" y="0" width="32" height="32"/><rect class="sp-tile" x="192" y="0" width="32" height="32"/><rect class="sp-tile" x="224" y="0" width="32" height="32"/><rect class="sp-tile" x="256" y="0" width="32" height="32"/><rect class="sp-tile" x="288" y="0" width="32" height="32"/><rect class="sp-tile" x="320" y="0" width="32" height="32"/><rect class="sp-tile" x="352" y="0" width="32" height="32"/><rect class="sp-tile" x="384" y="0" width="32" height="32"/><rect class="sp-tile" x="416" y="0" width="32" height="32"/><rect class="sp-tile" x="448" y="0" width="32" height="32"/><rect class="sp-tile" x="480" y="0" width="32" height="32"/><rect class="sp-tile" x="512" y="0" width="32" height="32"/><rect class="sp-tile" x="544" y="0" width="32" height="32"/><rect class="sp-tile" x="0" y="32" width="32" height="32"/><rect class="sp-tile" x="32" y="32" width="32" height="32"/><rect class="sp-tile" x="64" y="32" width="32" height="32"/><rect class="sp-tile" x="96" y="32" width="32" height="32"/><rect class="sp-tile" x="128" y="32" width="32" height="32"/><rect class="sp-tile" x="160" y="32" width="32" height="32"/><rect class="sp-tile" x="192" y="32" width="32" height="32"/><rect class="sp-tile" x="224" y="32" width="32" height="32"/><rect class="sp-tile" x="256" y="32" width="32" height="32"/><rect class="sp-tile" x="288" y="32" width="32" height="32"/><rect class="sp-tile" x="320" y="32" width="32" height="32"/><rect class="sp-tile" x="352" y="32" width="32" height="32"/><rect class="sp-tile" x="384" y="32" width="32" height="32"/><rect class="sp-tile" x="416" y="32" width="32" height="32"/><rect class="sp-tile" x="448" y="32" width="32" height="32"/><rect class="sp-tile" x="480" y="32" width="32" height="32"/><rect class="sp-tile" x="512" y="32" width="32" height="32"/><rect class="sp-tile" x="544" y="32" width="32" height="32"/><rect class="sp-tile" x="0" y="64" width="32" height="32"/><rect class="sp-tile" x="32" y="64" width="32" height="32"/><rect class="sp-tile" x="64" y="64" width="32" height="32"/><rect class="sp-tile" x="96" y="64" width="32" height="32"/><rect class="sp-tile" x="128" y="64" width="32" height="32"/><rect class="sp-tile" x="160" y="64" width="32" height="32"/><rect class="sp-tile" x="192" y="64" width="32" height="32"/><rect class="sp-tile" x="224" y="64" width="32" height="32"/><rect class="sp-tile" x="256" y="64" width="32" height="32"/><rect class="sp-tile" x="288" y="64" width="32" height="32"/><rect class="sp-tile" x="320" y="64" width="32" height="32"/><rect class="sp-tile" x="352" y="64" width="32" height="32"/><rect class="sp-tile" x="384" y="64" width="32" height="32"/><rect class="sp-tile" x="416" y="64" width="32" height="32"/><rect class="sp-tile" x="448" y="64" width="32" height="32"/><rect class="sp-tile" x="480" y="64" width="32" height="32"/><rect class="sp-tile" x="512" y="64" width="32" height="32"/><rect class="sp-tile" x="544" y="64" width="32" height="32"/><rect class="sp-tile" x="0" y="96" width="32" height="32"/><rect class="sp-tile" x="32" y="96" width="32" height="32"/><rect class="sp-tile" x="64" y="96" width="32" height="32"/><rect class="sp-tile" x="96" y="96" width="32" height="32"/><rect class="sp-tile" x="128" y="96" width="32" height="32"/><rect class="sp-tile" x="160" y="96" width="32" height="32"/><rect class="sp-tile" x="192" y="96" width="32" height="32"/><rect class="sp-tile" x="224" y="96" width="32" height="32"/><rect class="sp-tile" x="256" y="96" width="32" height="32"/><rect class="sp-tile" x="288" y="96" width="32" height="32"/><rect class="sp-tile" x="320" y="96" width="32" height="32"/><rect class="sp-tile" x="352" y="96" width="32" height="32"/><rect class="sp-tile" x="384" y="96" width="32" height="32"/><rect class="sp-tile" x="416" y="96" width="32" height="32"/><rect class="sp-tile" x="448" y="96" width="32" height="32"/><rect class="sp-tile" x="480" y="96" width="32" height="32"/><rect class="sp-tile" x="512" y="96" width="32" height="32"/><rect class="sp-tile" x="544" y="96" width="32" height="32"/><rect class="sp-tile" x="0" y="128" width="32" height="32"/><rect class="sp-tile" x="32" y="128" width="32" height="32"/><rect class="sp-tile" x="64" y="128" width="32" height="32"/><rect class="sp-tile" x="96" y="128" width="32" height="32"/><rect class="sp-tile" x="128" y="128" width="32" height="32"/><rect class="sp-tile" x="160" y="128" width="32" height="32"/><rect class="sp-tile" x="192" y="128" width="32" height="32"/><rect class="sp-tile" x="224" y="128" width="32" height="32"/><rect class="sp-tile" x="256" y="128" width="32" height="32"/><rect class="sp-tile" x="288" y="128" width="32" height="32"/><rect class="sp-tile" x="320" y="128" width="32" height="32"/><rect class="sp-tile" x="352" y="128" width="32" height="32"/><rect class="sp-tile" x="384" y="128" width="32" height="32"/><rect class="sp-tile" x="416" y="128" width="32" height="32"/><rect class="sp-tile" x="448" y="128" width="32" height="32"/><rect class="sp-tile" x="480" y="128" width="32" height="32"/><rect class="sp-tile" x="512" y="128" width="32" height="32"/><rect class="sp-tile" x="544" y="128" width="32" height="32"/><rect class="sp-tile" x="0" y="160" width="32" height="32"/><rect class="sp-tile" x="32" y="160" width="32" height="32"/><rect class="sp-tile" x="64" y="160" width="32" height="32"/><rect class="sp-tile" x="96" y="160" width="32" height="32"/><rect class="sp-tile" x="128" y="160" width="32" height="32"/><rect class="sp-tile" x="160" y="160" width="32" height="32"/><rect class="sp-tile" x="192" y="160" width="32" height="32"/><rect class="sp-tile" x="224" y="160" width="32" height="32"/><rect class="sp-tile" x="256" y="160" width="32" height="32"/><rect class="sp-tile" x="288" y="160" width="32" height="32"/><rect class="sp-tile" x="320" y="160" width="32" height="32"/><rect class="sp-tile" x="352" y="160" width="32" height="32"/><rect class="sp-tile" x="384" y="160" width="32" height="32"/><rect class="sp-tile" x="416" y="160" width="32" height="32"/><rect class="sp-tile" x="448" y="160" width="32" height="32"/><rect class="sp-tile" x="480" y="160" width="32" height="32"/><rect class="sp-tile" x="512" y="160" width="32" height="32"/><rect class="sp-tile" x="544" y="160" width="32" height="32"/><rect class="sp-tile" x="0" y="192" width="32" height="32"/><rect class="sp-tile" x="32" y="192" width="32" height="32"/><rect class="sp-tile" x="64" y="192" width="32" height="32"/><rect class="sp-tile" x="96" y="192" width="32" height="32"/><rect class="sp-tile" x="128" y="192" width="32" height="32"/><rect class="sp-tile" x="160" y="192" width="32" height="32"/><rect class="sp-tile" x="192" y="192" width="32" height="32"/><rect class="sp-tile" x="224" y="192" width="32" height="32"/><rect class="sp-tile" x="256" y="192" width="32" height="32"/><rect class="sp-tile" x="288" y="192" width="32" height="32"/><rect class="sp-tile" x="320" y="192" width="32" height="32"/><rect class="sp-tile" x="352" y="192" width="32" height="32"/><rect class="sp-tile" x="384" y="192" width="32" height="32"/><rect class="sp-tile" x="416" y="192" width="32" height="32"/><rect class="sp-tile" x="448" y="192" width="32" height="32"/><rect class="sp-tile" x="480" y="192" width="32" height="32"/><rect class="sp-tile" x="512" y="192" width="32" height="32"/><rect class="sp-tile" x="544" y="192" width="32" height="32"/><rect class="sp-tile" x="0" y="224" width="32" height="32"/><rect class="sp-tile" x="32" y="224" width="32" height="32"/><rect class="sp-tile" x="64" y="224" width="32" height="32"/><rect class="sp-tile" x="96" y="224" width="32" height="32"/><rect class="sp-tile" x="128" y="224" width="32" height="32"/><rect class="sp-tile" x="160" y="224" width="32" height="32"/><rect class="sp-tile" x="192" y="224" width="32" height="32"/><rect class="sp-tile" x="224" y="224" width="32" height="32"/><rect class="sp-tile" x="256" y="224" width="32" height="32"/><rect class="sp-tile" x="288" y="224" width="32" height="32"/><rect class="sp-tile" x="320" y="224" width="32" height="32"/><rect class="sp-tile" x="352" y="224" width="32" height="32"/><rect class="sp-tile" x="384" y="224" width="32" height="32"/><rect class="sp-tile" x="416" y="224" width="32" height="32"/><rect class="sp-tile" x="448" y="224" width="32" height="32"/><rect class="sp-tile" x="480" y="224" width="32" height="32"/><rect class="sp-tile" x="512" y="224" width="32" height="32"/><rect class="sp-tile" x="544" y="224" width="32" height="32"/><rect class="sp-tile" x="0" y="256" width="32" height="32"/><rect class="sp-tile" x="32" y="256" width="32" height="32"/><rect class="sp-tile" x="64" y="256" width="32" height="32"/><rect class="sp-tile" x="96" y="256" width="32" height="32"/><rect class="sp-tile" x="128" y="256" width="32" height="32"/><rect class="sp-tile" x="160" y="256" width="32" height="32"/><rect class="sp-tile" x="192" y="256" width="32" height="32"/><rect class="sp-tile" x="224" y="256" width="32" height="32"/><rect class="sp-tile" x="256" y="256" width="32" height="32"/><rect class="sp-tile" x="288" y="256" width="32" height="32"/><rect class="sp-tile" x="320" y="256" width="32" height="32"/><rect class="sp-tile" x="352" y="256" width="32" height="32"/><rect class="sp-tile" x="384" y="256" width="32" height="32"/><rect class="sp-tile" x="416" y="256" width="32" height="32"/><rect class="sp-tile" x="448" y="256" width="32" height="32"/><rect class="sp-tile" x="480" y="256" width="32" height="32"/><rect class="sp-tile" x="512" y="256" width="32" height="32"/><rect class="sp-tile" x="544" y="256" width="32" height="32"/><rect class="sp-tile" x="0" y="288" width="32" height="32"/><rect class="sp-tile" x="32" y="288" width="32" height="32"/><rect class="sp-tile" x="64" y="288" width="32" height="32"/><rect class="sp-tile" x="96" y="288" width="32" height="32"/><rect class="sp-tile" x="128" y="288" width="32" height="32"/><rect class="sp-tile" x="160" y="288" width="32" height="32"/><rect class="sp-tile" x="192" y="288" width="32" height="32"/><rect class="sp-tile" x="224" y="288" width="32" height="32"/><rect class="sp-tile" x="256" y="288" width="32" height="32"/><rect class="sp-tile" x="288" y="288" width="32" height="32"/><rect class="sp-tile" x="320" y="288" width="32" height="32"/><rect class="sp-tile" x="352" y="288" width="32" height="32"/><rect class="sp-tile" x="384" y="288" width="32" height="32"/><rect class="sp-tile" x="416" y="288" width="32" height="32"/><rect class="sp-tile" x="448" y="288" width="32" height="32"/><rect class="sp-tile" x="480" y="288" width="32" height="32"/><rect class="sp-tile" x="512" y="288" width="32" height="32"/><rect class="sp-tile" x="544" y="288" width="32" height="32"/><rect class="sp-tile" x="0" y="320" width="32" height="32"/><rect class="sp-tile" x="32" y="320" width="32" height="32"/><rect class="sp-tile" x="64" y="320" width="32" height="32"/><rect class="sp-tile" x="96" y="320" width="32" height="32"/><rect class="sp-tile" x="128" y="320" width="32" height="32"/><rect class="sp-tile" x="160" y="320" width="32" height="32"/><rect class="sp-tile" x="192" y="320" width="32" height="32"/><rect class="sp-tile" x="224" y="320" width="32" height="32"/><rect class="sp-tile" x="256" y="320" width="32" height="32"/><rect class="sp-tile" x="288" y="320" width="32" height="32"/><rect class="sp-tile" x="320" y="320" width="32" height="32"/><rect class="sp-tile" x="352" y="320" width="32" height="32"/><rect class="sp-tile" x="384" y="320" width="32" height="32"/><rect class="sp-tile" x="416" y="320" width="32" height="32"/><rect class="sp-tile" x="448" y="320" width="32" height="32"/><rect class="sp-tile" x="480" y="320" width="32" height="32"/><rect class="sp-tile" x="512" y="320" width="32" height="32"/><rect class="sp-tile" x="544" y="320" width="32" height="32"/><g transform="translate(0 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(32 160) translate(64 32) rotate(180)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H64"/>
+  <path class="sp-lamp" d="M5 16 H59"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(42.25 19.4) rotate(90) scale(0.2583)">
+<rect class="sf-mast" x="22" y="76" width="4" height="74"/>
+  <g transform="translate(4 0)">
+
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="58" r="4.4"/>
+  <circle class="sf-lamp sf-green" cx="25.5" cy="58" r="4.4"/>
+  </g>
+  <g class="sf-on-main" transform="translate(2 94) scale(0.75)">
+
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g>
+  </g></g><g transform="translate(96 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(128 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(160 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(192 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(224 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(256 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(288 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(320 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(352 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(384 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(416 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M4 16 H10 M22 16 H28"/>
+  <circle class="sp-sensor-free" cx="16" cy="16" r="3.6"/>
+  <g class="sp-sensor-on">
+    <circle class="sp-sensor-glow" cx="16" cy="16" r="6.2"/>
+    <circle class="sp-sensor-core" cx="16" cy="16" r="4.2"/>
+    <circle class="sp-sensor-hot" cx="15" cy="15" r="1.8"/>
+  </g></g><g transform="translate(448 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(480 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(512 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(544 160)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(0 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(32 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M4 16 H10 M22 16 H28"/>
+  <circle class="sp-sensor-free" cx="16" cy="16" r="3.6"/>
+  <g class="sp-sensor-on">
+    <circle class="sp-sensor-glow" cx="16" cy="16" r="6.2"/>
+    <circle class="sp-sensor-core" cx="16" cy="16" r="4.2"/>
+    <circle class="sp-sensor-hot" cx="15" cy="15" r="1.8"/>
+  </g></g><g transform="translate(64 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(96 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(128 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M4 16 H10 M22 16 H28"/>
+  <circle class="sp-sensor-free" cx="16" cy="16" r="3.6"/>
+  <g class="sp-sensor-on">
+    <circle class="sp-sensor-glow" cx="16" cy="16" r="6.2"/>
+    <circle class="sp-sensor-core" cx="16" cy="16" r="4.2"/>
+    <circle class="sp-sensor-hot" cx="15" cy="15" r="1.8"/>
+  </g></g><g transform="translate(160 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(192 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(224 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(256 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(288 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M3 16 H13 M19 16 H29"/>
+  <path class="sp-joint" d="M16 12 V20"/>
+  <rect class="sp-district-a" x="3" y="22.5" width="10" height="3"/>
+  <rect class="sp-district-b" x="19" y="22.5" width="10" height="3"/></g><g transform="translate(320 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(352 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(384 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(416 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(448 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(480 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(512 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><g transform="translate(544 192)" class="hp0 vr0"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><text class="tile-label" x="64" y="190.5" text-anchor="middle">16</text><text class="tile-label" x="432" y="166.5" text-anchor="middle">2 R</text><text class="tile-label" x="48" y="198.5" text-anchor="middle">IR 1</text><text class="tile-label" x="144" y="198.5" text-anchor="middle">1 T</text><text class="end-label" x="-7" y="179.0" text-anchor="middle">A</text><text class="end-label" x="583" y="179.0" text-anchor="middle">B</text><text class="end-label" x="-7" y="211.0" text-anchor="middle">A</text><text class="end-label" x="583" y="211.0" text-anchor="middle">B</text><text class="module-name" x="0" y="-22">Double track, district border (Windows side) (anna-2e96-border)</text></g>
+</svg>

@@ -164,7 +164,9 @@ Optional, for drawing the module and the layout map; a module file without it st
 }
 ```
 
-![Top view of timo-adorf-west, drawn from its module file](images/timo-adorf-west.svg)
+In schema version 3 there is no `geometry`: the module is drawn from its SpDrS60 tiles (§11), and the map takes its drawing from them. This is the example station as it is today, Adorf (`timo-adorf` in `examples/layout/`), as the module editor shows it:
+
+![Adorf, a terminus, drawn from its SpDrS60 tiles as in the module editor](images/module-timo-adorf.svg)
 
 Coordinates are in millimetres on the module, seen from above: x runs from end A towards end B, y from the front edge (the operator's side) towards the back. `facing` is the direction out of an end, in degrees, 0 along x. Track between two known points is drawn straight unless `track` gives it a polyline, as for the loading track here. Corner and curved modules are an outline with a different shape and ends that do not face opposite ways. The layout map is built by joining ends: each module is placed so that its end meets the end it is connected to.
 
@@ -211,7 +213,7 @@ A plain straight FREMO H0 double-track module with 2E96 end profiles, 900 × 546
 }
 ```
 
-![Top view of a standard FREMO 2E96 double-track module](images/fremo-2e96-straight.svg)
+![A standard FREMO 2E96 double-track module, drawn from SpDrS60 tiles as in the module editor: track 2 above track 1, the entry and stop sensors as green dots](images/module-fremo-2e96-straight.svg)
 
 - **Running direction.** With right-hand running, a train going from A to B (+x) uses the track on its right, the front track 1; a train from B to A uses the back track 2. In the module's own coordinates this does not depend on how the module is turned, so the module states it per track (`direction`). A layout with left-hand running reverses it (M-Q7).
 - **Blocks and rail cuts.** Each block is bounded by two cuts in its detected rail, here the outer rail of each track, 20 mm from the module ends (`cuts_mm`, measured along the track from its `from` end). The other rail is common. The block length follows from the cuts: 860 mm.
@@ -224,7 +226,7 @@ The track spacing of 46 mm is assumed (the prototype's 4.0 m in H0); the FREMO n
 
 Two such 2E96 modules at the border between the MacBook and Windows districts, with the sensors placed as the [takeover specification](Transition-Zone-Specification) needs them:
 
-![District border on double track](images/district-border-double-track.svg)
+![District border on double track: timo-2e96-border (MacBook) and anna-2e96-border (Windows) as drawn in the module editor, each with its district border tile and its signal with distant](images/module-district-border.svg)
 
 With right-hand running each track has one direction, so **each district hosts the transfer block for its incoming track**: track 1 (towards Windows) has its transfer block T1 on Windows' first module, track 2 (towards MacBook) has T2 on MacBook's last module. Per direction:
 
@@ -294,13 +296,13 @@ A signal is a device of type `signal` on a track, facing the trains of one runni
 ]
 ```
 
-- **Aspects.** A two-aspect signal (`["red", "green"]`) takes one LocoNet switch address: thrown is red, closed is green. A three-aspect signal (`["red", "yellow", "green"]`) takes two: its address and the next one, as signal decoders pair them. The address check counts both (§8). Without `aspects`, a signal has two.
+- **Aspects.** In schema version 3 a signal's aspects are named as in the DB rulebook Ril 301 and come with its tile: `["hp0", "hp1", "hp2", "vr0", "vr1", "vr2"]` for an H/V block signal with its distant, `ks1`, `ks2`, `sh1` and so on (see [Signal Faces](Signal-Faces) and [Choosing and Placing Signals](Choosing-and-Placing-Signals)). A signal that can announce a stop (a distant on its mast, or Ks 2) takes two LocoNet switch addresses, its address and the next one, as signal decoders pair them; any other signal takes one. The address check counts both (§8). In schema version 2 the aspects were colours: a two-aspect signal (`["red", "green"]`, thrown is red, closed is green) or a three-aspect signal (`["red", "yellow", "green"]`); without `aspects`, a signal has two.
 - **Where.** `at_mm` is measured from the track's `from` end, like a sensor. The signal stands on the right of the track in its direction, on the platform between two station tracks. Put it on a straight part of the track, before the points it guards.
 - **Routes.** A train reserves its way to the next destination one section at a time, all or nothing. A section is reserved only when no other train stands on it or holds it, and its points are set as it is reserved. A train holds at most two signals cleared ahead of it, so it never blocks a station throat it is still far from. Pieces behind the train are released once it has left them.
 - **Aspect.** A signal shows green while a train holds the section beyond it, and red otherwise. It turns red again once the train has passed. A three-aspect signal shows yellow when the next signal on the way is red or the way ends at the destination.
 - **Stop.** A train whose next section is taken halts just before the red signal and waits until the section is free.
 
-The web view draws reserved track in yellow and each signal with its lit lamp. Its header shows the layout's fast clock as the nodes keep it (on the mesh), the real-world time and the time since the simulation started. The simulator (`--simulate-layout`, `--web-sim`) works this way. On a layout, the district nodes will set the signals they own over LocoNet.
+The web view draws reserved track in yellow and each signal as its SpDrS60 tile, showing its aspect: stop as Hp 0, proceed as Hp 1 with the distant (or Ks 1) showing what the next signal shows. The simulator does not yet show Hp 2 and Vr 2 for a route over a turnout's curved side. Its header shows the layout's fast clock as the nodes keep it (on the mesh), the real-world time and the time since the simulation started. The simulator (`--simulate-layout`, `--web-sim`) works this way. On a layout, the district nodes will set the signals they own over LocoNet.
 
 The transfer block at a district border (§3.7) shows which district feeds it. The sending district feeds it while a train comes in and still stands on the sending side. The receiving district takes over once the train is fully inside and the sending side is clear. The block goes back to the sending district when it is free. The web view gives each district a colour and draws the transfer block in the colour of the district feeding it, named beside it.
 
