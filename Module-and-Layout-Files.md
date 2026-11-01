@@ -1,4 +1,4 @@
-> **Status:** design draft for review. This page proposes how module owners describe their modules and how a FREMO meeting's layout is built from those descriptions, including the routes for a route planner. It replaces the single `module_profile.json` of [Architecture §3.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#31-static-profile-module_profilejson) with three files. Implemented (2026-10-29): the first part of the node file, as a TOML config file (§4). Implemented (2026-10-30): the module and layout files (schema version 2), their loader and the checks of §8, with `hive-rail --check-layout <layout.json>`, and an example meeting in the repository's `examples/layout/` (double track, a station with a passing siding, two districts). The workflow of §9 (library, district file, publishing and locking) is design.
+> **Status:** design draft for review. This page proposes how module owners describe their modules and how a FREMO meeting's layout is built from those descriptions, including the routes for a route planner. It replaces the single `module_profile.json` of [Architecture §3.1](Hive%E2%80%90Rail:-Architecture-and-Design-Specification#31-static-profile-module_profilejson) with three files. Implemented (2026-10-29): the first part of the node file, as a TOML config file (§4). Implemented (2026-10-30): the module and layout files (schema version 2), their loader and the checks of §8, with `hive-rail --check-layout <layout.json>`, and an example meeting. Implemented (2026-11-01): modules drawn from SpDrS60 tiles in the module editor, schema version 3 (§11); the example meeting in the repository's `examples/layout/` is drawn that way (two termini, a passing loop over two modules, line modules, a 90° curve, three districts). Schema version 2 below is still read. The workflow of §9 (library, district file, publishing and locking) is design.
 
 **Contents**
 
@@ -12,7 +12,7 @@
 8. [Checks](#8-checks)
 9. [The meeting, step by step](#9-the-meeting-step-by-step)
 10. [Example](#10-example)
-11. [Module editor](#11-module-editor)
+11. [Module editor and schema version 3](#11-module-editor-and-schema-version-3)
 12. [Roadmap](#12-roadmap)
 13. [Open questions](#13-open-questions)
 
@@ -462,16 +462,64 @@ flowchart LR
 
 Derived routes include "Adorf 1 to Bdorf 1": W1 straight, line, across the MacBook–Windows border; and "Ladegleis to Bdorf 1": W1 diverging, the same way. The border gets a warning unless one of the two modules at it is a transition zone module.
 
-## 11. Module editor
+## 11. Module editor and schema version 3
 
-Later, a graphical module editor writes the same module file, so owners do not have to write JSON:
+A module is drawn in the module editor of the web view (`/panel`), as in Rocrail's editor, from square tiles in the style of the Siemens SpDrS60 signal box. The editor opens and saves the module file; that file is the **one source** of everything about the module, and Hive-Rail derives the rest from its tiles. Owners do not write JSON.
 
-- choose the FREMO end profiles from the list for the module system;
-- set the module's dimensions and shape;
-- place points, signals, blocks with their lengths, sensors, lights and animations by x and y on the module;
-- enter for each device the bus and the address it is programmed to, for example the DCC accessory address of a signal decoder.
+### 11.1 The grid
 
-The editor uses the same checks as §8 for one module (track that ends nowhere, a device on no block, an address used twice on the module). The planning team's arrangement tool can then draw the layout from the modules' geometry.
+- A module's grid is its **real size** in cells of **50 mm**, rounded to the nearest cell: a 900 × 546 mm 2E96 module is 18 × 11 cells. 50 mm is about the 46 mm between the tracks of H0 double track (NEM 112), so parallel tracks lie one cell apart, and FREMO lengths divide into whole cells.
+- The real size counts for planning and for the simulator: a track's length is its share of the module's real length and depth. The screen shows the grid.
+- All turns are **45 degrees**, as on the real panel: a curve tile turns the track by a quarter, curve tiles in a row make a diagonal.
+- **Joining rule:** track meets a tile edge only at the middle of the edge, always over the same span, so any two tiles placed side by side join flush. Track that meets neither another tile nor the edge is an open end, marked red in the editor and refused by the loader.
+
+### 11.2 The tiles
+
+Track, curve, left- and right-hand turnout, crossing and double slip (two cells wide), buffer stop, occupancy sensor (a dot in the middle of the track: green free, red occupied), platform track (platform above, below or both, so tracks a row apart make an island platform), level crossing, district border, train number, name plate, and a tile for every German light signal: H/V main, H/V main with its distant below on the same mast, H/V distant, Ks main, Ks multi-section, Ks distant and the light shunting signal. A signal tile shows the real signal small, lying along the track on the right of it, with its lamps where the real signal has them; its aspects are named as in Ril 301 (Hp 0, Hp 1, Hp 2, Vr 0–2, Ks 1, Ks 2, Sh 0, Sh 1, Zs 1); Sh 1, Zs 1 and the Zusatzlicht are options. The tiles are Hive-Rail's own drawings (`assets/spdrs60/`, `assets/signals/`).
+
+### 11.3 The file (schema version 3)
+
+```json
+{
+  "schema_version": 3,
+  "module_id": "timo-adorf",
+  "friendly_name": "Adorf",
+  "owner": "Timo",
+  "scale": "H0",
+  "size_mm": [1800, 546],
+  "ends": [ { "id": "B", "side": "right", "profile": "2E96", "tracks": ["in", "out"] } ],
+  "tracks": [ { "name": "in", "direction": "B>A" } ],
+  "tiles": [
+    { "tile": "turnout-left", "x": 26, "y": 5, "turn": 2, "id": "3", "block": "throat", "device": "point_3" },
+    { "tile": "signal-hv-main", "x": 24, "y": 5, "id": "N1", "track": "1", "block": "adorf_1_e",
+      "device": "signal_n1", "options": ["sh-lamp"] },
+    { "tile": "sensor", "x": 21, "y": 5, "id": "1 H-B", "track": "1", "block": "adorf_1_e", "device": "sensor_1_h_b" }
+  ],
+  "stations": [ { "name": "Adorf", "code": "Ad", "tracks": [ { "name": "1", "track": "1", "platform": true } ] } ],
+  "blocks": [ { "id": "adorf_1_e", "track": "1", "detected_rail": "outer",
+                "sections": [ { "device": "sensor_1_h_b", "role": "stop", "for": "A>B" } ] } ],
+  "devices": [ { "id": "signal_n1", "type": "signal", "bus": "loconet", "address": 121,
+                 "decoder": "Viessmann 5229", "aspects": ["hp0", "hp1", "hp2"] } ]
+}
+```
+
+- **Tiles:** place (`x`, `y`), `turn` (0 to 3 quarters clockwise), `mirror` (flipped across the track, before turning), and what the tile stands for: `id` (a turnout's number, a signal's or sensor's name), `track` (the track it belongs to), `block` (its occupancy section), `device`, `text`, `options` (a signal's lamps, a track's platforms), `distant` (the signal a distant signal announces).
+- **Ends** are found where track leaves the grid; each gets a name and an end profile, and its tracks follow from the tiles. A terminus whose platform tracks end at buffer stops has one end; its back side is named for directions ("B>A": towards the buffer stops).
+- **Devices** keep their bus, address and decoder; a tile only names its device.
+- **Blocks:** each occupancy section is a block, drawn on its tiles, with its sensor; `role` is `stop`, `brake`, `throat`, or at a district border `transfer`, `edge` or `entry`.
+
+### 11.4 What Hive-Rail derives from the tiles
+
+The track pieces between turnouts, buffer stops and module ends, with their lengths; turnouts (a double slip as two halves, 4a and 4b); each signal's and sensor's track, place and direction (a signal faces the way its tile faces); each block's extent; stations' usable lengths; the map, drawn from the tiles and placed by joining the module ends, its lamps following the layout.
+
+### 11.5 Names (DB / FREMO practice)
+
+- **Signals:** entry signals A (in the direction of rising kilometres) and F; exit signals N and P with the track number (N1, P2); block signals numbered, odd and even by direction; a distant signal named after the signal it announces, in lowercase (a, f, n3).
+- **Turnouts:** numbered per station from its entry in kilometre direction; a crossover is a pair (1/2), a double slip's halves a and b (4a/4b).
+- **Occupancy sections:** by track and kind: H a stop section with the end it lies at (1 H-A), B a braking section, S the open line, T a transfer section and R an edge section at a district border; a station throat W with its turnouts (W 1-4).
+- **Level crossings:** BÜ with their name; their switch-on and switch-off contacts ESK and ASK.
+
+A station track has three occupancy sections: a short stop section at each platform end (up to the exit signal or the buffer stop) and the braking section between them; a station throat has a section of its own; a passing loop track (run one way) a braking and a stop section; the open line one section per track and module.
 
 ## 12. Roadmap
 
