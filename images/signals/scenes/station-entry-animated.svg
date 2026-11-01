@@ -1,0 +1,748 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1032 330" width="1032" height="330">
+<title>A train enters track 2, waits, and leaves over the turnout (animated)</title>
+<style>
+  .sp-tile { fill: #c8c8c8; stroke: #a4a4a4; stroke-width: 0.4; }
+  .sp-bar { fill: none; stroke: #141414; stroke-width: 5; stroke-linecap: butt; stroke-linejoin: miter; }
+  .sp-band { fill: #141414; }
+  .sp-lamp { fill: none; stroke: #6f6f6f; stroke-width: 2; stroke-linecap: butt; stroke-linejoin: round; }
+  .route .sp-lamp { stroke: #f0d24a; }
+  .occupied .sp-lamp { stroke: #e2271c; }
+  .straight .sp-lamp.diverging, .diverging .sp-lamp.straight { stroke: #6f6f6f; }
+  .sp-pos { fill: none; stroke: #8a7a2a; stroke-width: 0.8; }
+  .straight .sp-pos.straight, .diverging .sp-pos.diverging { fill: #f0d24a; stroke: #6b5a10; }
+  .occupied.straight .sp-pos.straight, .occupied.diverging .sp-pos.diverging { fill: #e2271c; stroke: #6b1410; }
+  .sp-point { fill: #141414; stroke: #e8e8e8; stroke-width: 1.1; }
+  .sp-head { fill: #141414; }
+  .sp-mast { fill: none; stroke: #141414; stroke-width: 1.3; }
+  .sp-foot { fill: none; stroke: #8a7a2a; stroke-width: 0.8; }
+  .locked .sp-foot { fill: #f0d24a; }
+  .sp-road { fill: #707070; }
+  .sp-lc-lamp { fill: none; stroke: #8a7a2a; stroke-width: 0.8; }
+  .closed .sp-lc-lamp { fill: #f0d24a; }
+  .sp-joint { stroke: #c8c8c8; stroke-width: 1.2; }
+  .sp-district-a { fill: var(--district-a, #20c5b5); }
+  .sp-district-b { fill: var(--district-b, #a77bff); }
+  .sp-pf { display: none; fill: #e9e6dc; }
+  .sp-pf-edge { display: none; stroke: #f5f1e6; stroke-width: 1.1; stroke-dasharray: 3 2; }
+  .platform-top .sp-pf.sp-pf-top, .platform-bottom .sp-pf.sp-pf-bottom,
+  .platform-top .sp-pf-edge.sp-pf-top, .platform-bottom .sp-pf-edge.sp-pf-bottom { display: inline; }
+  .sp-plate { fill: #f6f6f6; stroke: #8e8e8e; stroke-width: 0.4; }
+  .sp-plate-text { fill: #141414; font: 7.5px sans-serif; text-anchor: middle; }
+  .sp-number-box { fill: #111111; stroke: #3c3c3c; stroke-width: 0.8; }
+  .sp-number { fill: #ff3b2f; font: bold 7.5px monospace; text-anchor: middle; }
+  .sp-post { fill: none; stroke: #3c3c3c; stroke-width: 1.4; stroke-linecap: round; }
+  .sp-bulb { fill: #e4e4e4; stroke: #3c3c3c; stroke-width: 0.8; }
+  .sp-glow { display: none; fill: #ffd34d; opacity: 0.35; }
+  .sp-socket { fill: #8e8e8e; stroke: #3c3c3c; stroke-width: 0.6; }
+  .sp-thread { fill: none; stroke: #3c3c3c; stroke-width: 0.6; }
+  .on .sp-bulb { fill: #ffd34d; }
+  .on .sp-glow { display: inline; }
+  .sp-mill { fill: #8b6b4a; stroke: #3c2e20; stroke-width: 0.8; }
+  .sp-sails { stroke: #3c2e20; stroke-width: 1; fill: #f3eee2; }
+  .on .sp-sails { animation: sp-spin 3s linear infinite; transform-origin: 16px 11px; }
+  .sp-action-box { fill: #1d2a3a; stroke: #5a6b80; stroke-width: 1; }
+  .sp-action-icon { fill: #8fa2b8; }
+  .on .sp-action-box { stroke: #ffd34d; stroke-width: 1.6; }
+  .on .sp-action-icon { fill: #ffd34d; }
+  @keyframes sp-spin { to { transform: rotate(360deg); } }
+  .sp-sensor-free { fill: #34d058; stroke: #141414; stroke-width: 0.9; }
+  .sp-sensor-on { display: none; }
+  .occupied .sp-sensor-free { display: none; }
+  .occupied .sp-sensor-on { display: inline; }
+  .sp-sensor-glow { fill: #c80000; stroke: #141414; stroke-width: 0.9; }
+  .sp-sensor-core { fill: #ff2a1a; }
+  .sp-sensor-hot { fill: #ff8a00; }
+
+  .sf-screen { fill: #0d0d0d; stroke: #3a3a3a; stroke-width: 0.8; }
+  .sf-mast { fill: #8a8a8a; }
+  .sf-lamp { fill: #262626; stroke: #3c3c3c; stroke-width: 0.6; }
+  .sf-option { display: none; }
+  .sh-lamp .sf-option.sh-lamp, .extra-lamp .sf-option.extra-lamp { display: inline; }
+  /* H/V main */
+  .hp0 .sf-red1, .hp0 .sf-red2 { fill: #ff2a1f; }
+  .hp0.sh1 .sf-red2, .one-red.hp0 .sf-red2 { fill: #262626; }
+  .hp1 .sf-green, .hp2 .sf-green { fill: #2fe05a; }
+  .hp2 .sf-yellow { fill: #ffbf1a; }
+  .sh1 .sf-white { fill: #f6f6f6; }
+  /* H/V distant */
+  .vr0 .sf-ll.sf-vr-yellow, .vr0 .sf-ur.sf-vr-yellow, .vr2 .sf-ll.sf-vr-yellow { fill: #ffbf1a; }
+  .vr1 .sf-ll.sf-vr-green, .vr1 .sf-ur.sf-vr-green, .vr2 .sf-ur.sf-vr-green { fill: #2fe05a; }
+  .short .sf-extra { fill: #f6f6f6; }
+  .hp0 .sf-on-main .sf-vr-yellow, .hp0 .sf-on-main .sf-vr-green { fill: #262626; }
+  /* Ks */
+  .hp0 .sf-ks-red { fill: #ff2a1f; }
+  .ks1 .sf-ks-green { fill: #2fe05a; }
+  .ks2 .sf-ks-yellow { fill: #ffbf1a; }
+  /* light shunting signal */
+  .sh0 .sf-sh-red, .hp0 .sf-sh-red { fill: #ff2a1f; }
+  
+  .ks1bl .sf-ks-green { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { fill: #262626; } }
+  text { font-family: Helvetica, Arial, sans-serif; fill: #222; }
+  .cap { font-size: 15px; }
+  .small { font-size: 12px; fill: #444; }
+  .dim { stroke: #555; stroke-width: 1; fill: none; }
+</style>
+<rect width="1032" height="330" rx="10" fill="#f7f4ec"/>
+<text class="cap" x="20" y="30" opacity="0"><tspan x="20" dy="0">1  Nothing set. The distant signal shows Vr 0: 'expect stop'.</tspan><tspan x="20" dy="19">A shows Hp 0, and the distant signal on its mast is dark.</tspan><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111" values="1;0"/></text><text class="cap" x="20" y="30" opacity="0"><tspan x="20" dy="0">2  Route into track 2 over the turnout (yellow): A shows Hp 2 (slow, 40 km/h) and Vr 0</tspan><tspan x="20" dy="19">below it, because N2 is at stop. The distant before A shows Vr 2.</tspan><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3343" values="0;1;0"/></text><text class="cap" x="20" y="30" opacity="0"><tspan x="20" dy="0">3  The train (red) has passed A: A falls back to Hp 0, its own distant goes dark,</tspan><tspan x="20" dy="19">and the distant signal before A shows Vr 0 again.</tspan><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.3343;0.4074" values="0;1;0"/></text><text class="cap" x="20" y="30" opacity="0"><tspan x="20" dy="0">4  The train waits in front of N2, which shows Hp 0.</tspan><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.4074;0.5556" values="0;1;0"/></text><text class="cap" x="20" y="30" opacity="0"><tspan x="20" dy="0">5  Departure over the turnout: N2 shows Hp 2.</tspan><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6878" values="0;1;0"/></text><text class="cap" x="20" y="30" opacity="0"><tspan x="20" dy="0">6  Back to stop behind the train.</tspan><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.6878;1.0" values="0;1;0"/></text><g transform="translate(20 64) scale(1.55)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="32" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="64" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="96" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="128" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="160" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="192" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="224" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="256" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="288" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="320" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="352" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="416" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="448" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="512" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="544" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="576" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="608" y="0" width="32" height="32"/>
+<rect class="sp-tile" x="0" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="32" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="64" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="96" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="128" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="160" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="192" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="224" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="256" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="288" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="544" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="576" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="608" y="32" width="32" height="32"/>
+<rect class="sp-tile" x="0" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="32" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="96" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="128" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="160" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="192" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="256" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="288" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="320" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="352" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="416" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="448" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="512" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="544" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="576" y="96" width="32" height="32"/>
+<rect class="sp-tile" x="608" y="96" width="32" height="32"/>
+<g opacity="0"><g class="" transform="translate(0 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2333;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(0 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.1889" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(0 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1889;0.2333" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(32 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2481;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(32 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2037" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(32 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.2037;0.2481" values="0;1;0"/></g>
+<g opacity="0"><g class="vr0" transform="translate(64 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(15.90 19.4) rotate(90) scale(0.1938)">
+<rect class="sf-mast sf-own-mast" x="28" y="52" width="4" height="12"/>
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.337;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="vr2 route" transform="translate(64 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(15.90 19.4) rotate(90) scale(0.1938)">
+<rect class="sf-mast sf-own-mast" x="28" y="52" width="4" height="12"/>
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2185" values="0;1;0"/></g>
+<g opacity="0"><g class="vr2 occupied" transform="translate(64 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(15.90 19.4) rotate(90) scale(0.1938)">
+<rect class="sf-mast sf-own-mast" x="28" y="52" width="4" height="12"/>
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.2185;0.263" values="0;1;0"/></g>
+<g opacity="0"><g class="vr2" transform="translate(64 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(15.90 19.4) rotate(90) scale(0.1938)">
+<rect class="sf-mast sf-own-mast" x="28" y="52" width="4" height="12"/>
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.263;0.337" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(96 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2778;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(96 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2333" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(96 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.2333;0.2778" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(128 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2926;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(128 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2481" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(128 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.2481;0.2926" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(160 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3074;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(160 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.263" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(160 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.263;0.3074" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(192 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3222;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(192 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2778" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(192 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.2778;0.3222" values="0;1;0"/></g>
+<g opacity="0"><g class="hp0" transform="translate(224 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H64"/>
+  <path class="sp-lamp" d="M5 16 H59"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(42.25 19.4) rotate(90) scale(0.2583)">
+<rect class="sf-mast" x="22" y="76" width="4" height="74"/>
+  <g transform="translate(4 0)">
+
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="25.5" cy="12" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="58" r="4.4"/>
+  <circle class="sf-lamp sf-yellow" cx="25.5" cy="58" r="4.4"/>
+  </g>
+  <g class="sf-on-main" transform="translate(2 94) scale(0.75)">
+
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3519;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="hp2 vr0 route" transform="translate(224 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H64"/>
+  <path class="sp-lamp" d="M5 16 H59"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(42.25 19.4) rotate(90) scale(0.2583)">
+<rect class="sf-mast" x="22" y="76" width="4" height="74"/>
+  <g transform="translate(4 0)">
+
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="25.5" cy="12" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="58" r="4.4"/>
+  <circle class="sf-lamp sf-yellow" cx="25.5" cy="58" r="4.4"/>
+  </g>
+  <g class="sf-on-main" transform="translate(2 94) scale(0.75)">
+
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.2926" values="0;1;0"/></g>
+<g opacity="0"><g class="hp2 vr0 occupied" transform="translate(224 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H64"/>
+  <path class="sp-lamp" d="M5 16 H59"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(42.25 19.4) rotate(90) scale(0.2583)">
+<rect class="sf-mast" x="22" y="76" width="4" height="74"/>
+  <g transform="translate(4 0)">
+
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="25.5" cy="12" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="58" r="4.4"/>
+  <circle class="sf-lamp sf-yellow" cx="25.5" cy="58" r="4.4"/>
+  </g>
+  <g class="sf-on-main" transform="translate(2 94) scale(0.75)">
+
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.2926;0.337" values="0;1;0"/></g>
+<g opacity="0"><g class="hp0 occupied" transform="translate(224 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/><rect class="sp-tile" x="32" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H64"/>
+  <path class="sp-lamp" d="M5 16 H59"/>
+  <circle class="sp-foot" cx="2.2" cy="25.60" r="1.5"/>
+  <g class="face" transform="translate(42.25 19.4) rotate(90) scale(0.2583)">
+<rect class="sf-mast" x="22" y="76" width="4" height="74"/>
+  <g transform="translate(4 0)">
+
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="25.5" cy="12" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="58" r="4.4"/>
+  <circle class="sf-lamp sf-yellow" cx="25.5" cy="58" r="4.4"/>
+  </g>
+  <g class="sf-on-main" transform="translate(2 94) scale(0.75)">
+
+  <circle class="sf-screen sf-option extra-lamp" cx="22" cy="18" r="4.6"/>
+  <path class="sf-screen" d="M31 11 H56 L60 15 V23 L28 55 H4 L0 51 V42 Z"/>
+  <circle class="sf-lamp sf-ur sf-vr-yellow" cx="41" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ur sf-vr-green" cx="51" cy="17.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-yellow" cx="10" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-ll sf-vr-green" cx="20" cy="48.5" r="4.2"/>
+  <circle class="sf-lamp sf-extra sf-option extra-lamp" cx="22" cy="18" r="2.2"/>
+  </g>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.337;0.3519" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(288 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3667;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(288 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3222" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(288 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.3222;0.3667" values="0;1;0"/></g>
+<g opacity="0"><g class="diverging" transform="translate(320 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <polygon class="sp-band" points="0,13.5 13.5,0 18.5,0 0,18.5"/>
+  <path class="sp-lamp straight" d="M10 16 H25"/>
+  <path class="sp-lamp diverging" d="M7 9.5 L12 4.5"/>
+  <circle class="sp-pos straight" cx="24" cy="23" r="1.8"/>
+  <circle class="sp-pos diverging" cx="22" cy="6" r="1.8"/>
+  <circle class="sp-point" cx="5" cy="16" r="3.2"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3815;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="diverging route" transform="translate(320 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <polygon class="sp-band" points="0,13.5 13.5,0 18.5,0 0,18.5"/>
+  <path class="sp-lamp straight" d="M10 16 H25"/>
+  <path class="sp-lamp diverging" d="M7 9.5 L12 4.5"/>
+  <circle class="sp-pos straight" cx="24" cy="23" r="1.8"/>
+  <circle class="sp-pos diverging" cx="22" cy="6" r="1.8"/>
+  <circle class="sp-point" cx="5" cy="16" r="3.2"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.337" values="0;1;0"/></g>
+<g opacity="0"><g class="diverging occupied" transform="translate(320 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <polygon class="sp-band" points="0,13.5 13.5,0 18.5,0 0,18.5"/>
+  <path class="sp-lamp straight" d="M10 16 H25"/>
+  <path class="sp-lamp diverging" d="M7 9.5 L12 4.5"/>
+  <circle class="sp-pos straight" cx="24" cy="23" r="1.8"/>
+  <circle class="sp-pos diverging" cx="22" cy="6" r="1.8"/>
+  <circle class="sp-point" cx="5" cy="16" r="3.2"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.337;0.3815" values="0;1;0"/></g>
+<g class="platform-top" transform="translate(352 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g>
+<g class="platform-top" transform="translate(384 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g>
+<g class="platform-top" transform="translate(416 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g>
+<g class="platform-top" transform="translate(448 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g>
+<g class="hp0" transform="translate(480 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="24.40" r="1.5"/>
+  <g class="face" transform="translate(28.50 19.4) rotate(90) scale(0.2500)">
+<rect class="sf-mast" x="18" y="76" width="4" height="24"/>
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="11.5" cy="15" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-red2" cx="28.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-white" cx="29" cy="41" r="2.6"/>
+  <circle class="sf-lamp sf-white" cx="11" cy="55" r="2.6"/>
+  <circle class="sf-lamp sf-yellow" cx="11.5" cy="65" r="4.4"/>
+  </g></g>
+<g opacity="0"><g class="diverging" transform="translate(512 64) rotate(180 16.0 16)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp straight" d="M10 16 H25"/>
+  <path class="sp-lamp diverging" d="M7 22.5 L12 27.5"/>
+  <circle class="sp-pos straight" cx="24" cy="9" r="1.8"/>
+  <circle class="sp-pos diverging" cx="22" cy="26" r="1.8"/>
+  <circle class="sp-point" cx="5" cy="16" r="3.2"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.663;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="diverging route" transform="translate(512 64) rotate(180 16.0 16)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp straight" d="M10 16 H25"/>
+  <path class="sp-lamp diverging" d="M7 22.5 L12 27.5"/>
+  <circle class="sp-pos straight" cx="24" cy="9" r="1.8"/>
+  <circle class="sp-pos diverging" cx="22" cy="26" r="1.8"/>
+  <circle class="sp-point" cx="5" cy="16" r="3.2"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6185" values="0;1;0"/></g>
+<g opacity="0"><g class="diverging occupied" transform="translate(512 64) rotate(180 16.0 16)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp straight" d="M10 16 H25"/>
+  <path class="sp-lamp diverging" d="M7 22.5 L12 27.5"/>
+  <circle class="sp-pos straight" cx="24" cy="9" r="1.8"/>
+  <circle class="sp-pos diverging" cx="22" cy="26" r="1.8"/>
+  <circle class="sp-point" cx="5" cy="16" r="3.2"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.6185;0.663" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(544 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6778;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(544 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6333" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(544 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.6333;0.6778" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(576 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6926;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(576 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6481" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(576 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.6481;0.6926" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(608 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.7074;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(608 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.663" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(608 64)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.663;0.7074" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(320 32) rotate(270 16.0 16)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp" d="M4.5 20.5 L11.5 27.5"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3963;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(320 32) rotate(270 16.0 16)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp" d="M4.5 20.5 L11.5 27.5"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3519" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(320 32) rotate(270 16.0 16)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp" d="M4.5 20.5 L11.5 27.5"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.3519;0.3963" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom" transform="translate(352 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.4074;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom route" transform="translate(352 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3667" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom occupied" transform="translate(352 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.3667;0.4074" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom" transform="translate(384 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.5889;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom route" transform="translate(384 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3815" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom occupied" transform="translate(384 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.3815;0.5889" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom" transform="translate(416 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.6037;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom route" transform="translate(416 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.3963" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom occupied" transform="translate(416 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.3963;0.6037" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom" transform="translate(448 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.6185;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom route" transform="translate(448 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.1111;0.4074" values="0;1;0"/></g>
+<g opacity="0"><g class="platform-bottom occupied" transform="translate(448 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-pf sp-pf-top" x="0" y="0" width="32" height="10.5"/>
+  <rect class="sp-pf sp-pf-bottom" x="0" y="21.5" width="32" height="10.5"/>
+  <path class="sp-pf-edge sp-pf-top" d="M0 9.5 H32"/>
+  <path class="sp-pf-edge sp-pf-bottom" d="M0 22.5 H32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M9 16 H23"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.4074;0.6185" values="0;1;0"/></g>
+<g opacity="0"><g class="hp0" transform="translate(480 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="24.40" r="1.5"/>
+  <g class="face" transform="translate(28.50 19.4) rotate(90) scale(0.2500)">
+<rect class="sf-mast" x="18" y="76" width="4" height="24"/>
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="11.5" cy="15" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-red2" cx="28.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-white" cx="29" cy="41" r="2.6"/>
+  <circle class="sf-lamp sf-white" cx="11" cy="55" r="2.6"/>
+  <circle class="sf-lamp sf-yellow" cx="11.5" cy="65" r="4.4"/>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6333;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="hp2 route" transform="translate(480 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="24.40" r="1.5"/>
+  <g class="face" transform="translate(28.50 19.4) rotate(90) scale(0.2500)">
+<rect class="sf-mast" x="18" y="76" width="4" height="24"/>
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="11.5" cy="15" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-red2" cx="28.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-white" cx="29" cy="41" r="2.6"/>
+  <circle class="sf-lamp sf-white" cx="11" cy="55" r="2.6"/>
+  <circle class="sf-lamp sf-yellow" cx="11.5" cy="65" r="4.4"/>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.5889" values="0;1;0"/></g>
+<g opacity="0"><g class="hp2 occupied" transform="translate(480 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <path class="sp-bar" d="M0 16 H32"/>
+  <path class="sp-lamp" d="M5 16 H27"/>
+  <circle class="sp-foot" cx="2.2" cy="24.40" r="1.5"/>
+  <g class="face" transform="translate(28.50 19.4) rotate(90) scale(0.2500)">
+<rect class="sf-mast" x="18" y="76" width="4" height="24"/>
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="11.5" cy="15" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-red2" cx="28.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-white" cx="29" cy="41" r="2.6"/>
+  <circle class="sf-lamp sf-white" cx="11" cy="55" r="2.6"/>
+  <circle class="sf-lamp sf-yellow" cx="11.5" cy="65" r="4.4"/>
+  </g></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5889;0.6333" values="0;1;0"/></g>
+<g opacity="0"><g class="" transform="translate(512 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp" d="M4.5 20.5 L11.5 27.5"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6481;1.0" values="1;0;1;0"/></g>
+<g opacity="0"><g class="route" transform="translate(512 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp" d="M4.5 20.5 L11.5 27.5"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.5556;0.6037" values="0;1;0"/></g>
+<g opacity="0"><g class="occupied" transform="translate(512 32)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <polygon class="sp-band" points="0,13.5 18.5,32 13.5,32 0,18.5"/>
+  <path class="sp-lamp" d="M4.5 20.5 L11.5 27.5"/></g><animate attributeName="opacity" dur="27s" repeatCount="indefinite" calcMode="discrete" keyTimes="0.0;0.6037;0.6481" values="0;1;0"/></g>
+<g class="" transform="translate(64 96)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-plate" x="2" y="10" width="28" height="12"/>
+  <text class="sp-plate-text" x="16" y="18.6">Vr A</text></g>
+<g class="" transform="translate(224 96)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-plate" x="2" y="10" width="28" height="12"/>
+  <text class="sp-plate-text" x="16" y="18.6">A</text></g>
+<g class="" transform="translate(480 96)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-plate" x="2" y="10" width="28" height="12"/>
+  <text class="sp-plate-text" x="16" y="18.6">N1</text></g>
+<g class="" transform="translate(480 0)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-plate" x="2" y="10" width="28" height="12"/>
+  <text class="sp-plate-text" x="16" y="18.6">N2</text></g>
+<g class="" transform="translate(384 0)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-plate" x="2" y="10" width="28" height="12"/>
+  <text class="sp-plate-text" x="16" y="18.6">Gl 2</text></g>
+<g class="" transform="translate(384 96)"><rect class="sp-tile" x="0" y="0" width="32" height="32"/>
+  <rect class="sp-plate" x="2" y="10" width="28" height="12"/>
+  <text class="sp-plate-text" x="16" y="18.6">Gl 1</text></g></g><text class="small" x="20" y="288">Vr A: distant signal, Viessmann 4010.   A: entry signal with distant, 4015.   N1, N2: departure signals, 4013.</text><text class="small" x="20" y="305">Trains run left to right; the signals for the other direction are the mirror image.</text>
+</svg>

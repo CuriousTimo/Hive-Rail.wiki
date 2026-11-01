@@ -475,7 +475,7 @@ A module is drawn in the module editor of the web view (`/panel`), as in Rocrail
 
 ### 11.2 The tiles
 
-Track, curve, left- and right-hand turnout, crossing and double slip (two cells wide), buffer stop, occupancy sensor (a dot in the middle of the track: green free, red occupied), platform track (platform above, below or both, so tracks a row apart make an island platform), level crossing, district border, train number, name plate, and a tile for every German light signal: H/V main, H/V main with its distant below on the same mast, H/V distant, Ks main, Ks multi-section, Ks distant and the light shunting signal. A signal tile shows the real signal small, lying along the track on the right of it, with its lamps where the real signal has them; its aspects are named as in Ril 301 (Hp 0, Hp 1, Hp 2, Vr 0–2, Ks 1, Ks 2, Sh 0, Sh 1, Zs 1); Sh 1, Zs 1 and the Zusatzlicht are options. The tiles are Hive-Rail's own drawings (`assets/spdrs60/`, `assets/signals/`).
+Track, curve, left- and right-hand turnout, crossing and double slip (two cells wide), buffer stop, occupancy sensor (a dot in the middle of the track: green free, red occupied), platform track (platform above, below or both, so tracks a row apart make an island platform), level crossing, district border, train number, name plate, lamp, windmill and action tiles, and a tile for every DB light signal sold for H0 with LEDs (Viessmann): H/V block, entry and departure signal, each also with its distant signal below on the same mast, H/V distant, Ks main, Ks multi-section, Ks distant and the light shunting signal. A signal tile shows the signal small, lying along the track on the right of it, with its lamps where the model has them; its aspects are named as in Ril 301 (Hp 0, Hp 1, Hp 2, Vr 0–2, Ks 1, Ks 2, Sh 0, Sh 1); Sh 1 on Ks signals, the upper white and Hp 0 with one red are options. See [Signal Faces](Signal-Faces). The tiles are Hive-Rail's own drawings (`assets/spdrs60/`, `assets/signals/`).
 
 ### 11.3 The file (schema version 3)
 
@@ -491,8 +491,8 @@ Track, curve, left- and right-hand turnout, crossing and double slip (two cells 
   "tracks": [ { "name": "in", "direction": "B>A" } ],
   "tiles": [
     { "tile": "turnout-left", "x": 26, "y": 5, "turn": 2, "id": "3", "block": "throat", "device": "point_3" },
-    { "tile": "signal-hv-main", "x": 24, "y": 5, "id": "N1", "track": "1", "block": "adorf_1_e",
-      "device": "signal_n1", "options": ["sh-lamp"] },
+    { "tile": "signal-hv-departure", "x": 24, "y": 5, "id": "N1", "track": "1", "block": "adorf_1_e",
+      "device": "signal_n1" },
     { "tile": "sensor", "x": 21, "y": 5, "id": "1 H-B", "track": "1", "block": "adorf_1_e", "device": "sensor_1_h_b" }
   ],
   "stations": [ { "name": "Adorf", "code": "Ad", "tracks": [ { "name": "1", "track": "1", "platform": true } ] } ],

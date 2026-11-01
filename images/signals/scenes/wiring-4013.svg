@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 426" width="760" height="426">
+<title>Viessmann 4013 (departure) on two WS2811 boards, macro DepSignal4</title>
+<style>
+  .sf-screen { fill: #0d0d0d; stroke: #3a3a3a; stroke-width: 0.8; }
+  .sf-mast { fill: #8a8a8a; }
+  .sf-lamp { fill: #262626; stroke: #3c3c3c; stroke-width: 0.6; }
+  .sf-option { display: none; }
+  .sh-lamp .sf-option.sh-lamp, .extra-lamp .sf-option.extra-lamp { display: inline; }
+  /* H/V main */
+  .hp0 .sf-red1, .hp0 .sf-red2 { fill: #ff2a1f; }
+  .hp0.sh1 .sf-red2, .one-red.hp0 .sf-red2 { fill: #262626; }
+  .hp1 .sf-green, .hp2 .sf-green { fill: #2fe05a; }
+  .hp2 .sf-yellow { fill: #ffbf1a; }
+  .sh1 .sf-white { fill: #f6f6f6; }
+  /* H/V distant */
+  .vr0 .sf-ll.sf-vr-yellow, .vr0 .sf-ur.sf-vr-yellow, .vr2 .sf-ll.sf-vr-yellow { fill: #ffbf1a; }
+  .vr1 .sf-ll.sf-vr-green, .vr1 .sf-ur.sf-vr-green, .vr2 .sf-ur.sf-vr-green { fill: #2fe05a; }
+  .short .sf-extra { fill: #f6f6f6; }
+  .hp0 .sf-on-main .sf-vr-yellow, .hp0 .sf-on-main .sf-vr-green { fill: #262626; }
+  /* Ks */
+  .hp0 .sf-ks-red { fill: #ff2a1f; }
+  .ks1 .sf-ks-green { fill: #2fe05a; }
+  .ks2 .sf-ks-yellow { fill: #ffbf1a; }
+  /* light shunting signal */
+  .sh0 .sf-sh-red, .hp0 .sf-sh-red { fill: #ff2a1f; }
+  
+  .ks1bl .sf-ks-green { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { fill: #262626; } }
+  text { font-family: Helvetica, Arial, sans-serif; fill: #222; }
+  .name { font-weight: bold; font-size: 15px; }
+  .small { font-size: 12px; fill: #444; }
+  .cap { font-size: 15px; }
+  .rail { fill: none; stroke: #4a4a4a; stroke-width: 3; }
+  .route { fill: none; stroke: #f2c200; stroke-width: 9; stroke-linecap: round; opacity: 0; }
+  .dim { stroke: #777; stroke-width: 1; fill: none; }
+  .wrong { fill: #c62828; font-weight: bold; }
+  .right { fill: #2e7d32; font-weight: bold; }
+</style>
+<rect width="760" height="426" rx="10" fill="#f7f4ec"/>
+<g class="hp0" transform="translate(42.0 40.0) scale(1.4)"><rect class="sf-mast" x="18" y="76" width="4" height="24"/>
+  <path class="sf-screen" d="M6 0 H34 L40 6 V76 H0 V6 Z"/>
+  <circle class="sf-lamp sf-green" cx="11.5" cy="15" r="4.4"/>
+  <circle class="sf-lamp sf-red1" cx="11.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-red2" cx="28.5" cy="29" r="4.4"/>
+  <circle class="sf-lamp sf-white" cx="29" cy="41" r="2.6"/>
+  <circle class="sf-lamp sf-white" cx="11" cy="55" r="2.6"/>
+  <circle class="sf-lamp sf-yellow" cx="11.5" cy="65" r="4.4"/></g>
+<text class="name" x="20" y="25">Viessmann 4013 (departure) on two WS2811 boards, macro DepSignal4</text>
+<rect x="520" y="60" width="200" height="120" rx="8" fill="#1d5e2e"/><text x="620" y="82" text-anchor="middle" style="fill:#fff;font-size:14px;font-weight:bold">WS2811 board 1</text><text x="620" y="100" text-anchor="middle" style="fill:#d7f0dc;font-size:12px">+5V  GND  DIN  DOUT</text>
+<circle cx="540" cy="122" r="5" fill="#d4af37"/><text x="555" y="126" style="fill:#fff;font-size:12px">channel 1</text>
+<circle cx="540" cy="142" r="5" fill="#d4af37"/><text x="555" y="146" style="fill:#fff;font-size:12px">channel 2</text>
+<circle cx="540" cy="162" r="5" fill="#d4af37"/><text x="555" y="166" style="fill:#fff;font-size:12px">channel 3</text>
+<rect x="520" y="210" width="200" height="120" rx="8" fill="#1d5e2e"/><text x="620" y="232" text-anchor="middle" style="fill:#fff;font-size:14px;font-weight:bold">WS2811 board 2</text><text x="620" y="250" text-anchor="middle" style="fill:#d7f0dc;font-size:12px">+5V  GND  DIN  DOUT</text>
+<circle cx="540" cy="272" r="5" fill="#d4af37"/><text x="555" y="276" style="fill:#fff;font-size:12px">channel 4</text>
+<circle cx="540" cy="292" r="5" fill="#d4af37"/><text x="555" y="296" style="fill:#fff;font-size:12px">channel 5</text>
+<circle cx="540" cy="312" r="5" fill="#d4af37"/><text x="555" y="316" style="fill:#fff;font-size:12px">channel 6</text>
+<path d="M62 180.0 V210.0 H330 V122 H535" stroke="#d32f2f" stroke-width="3" fill="none"/>
+<text class="small" x="150" y="206.0">red 1</text>
+<path d="M66 180.0 V232.0 H344 V142 H535" stroke="#2e7d32" stroke-width="3" fill="none"/>
+<text class="small" x="150" y="228.0">green</text>
+<path d="M70 180.0 V254.0 H358 V162 H535" stroke="#f2a900" stroke-width="3" fill="none"/>
+<text class="small" x="150" y="250.0">yellow</text>
+<path d="M74 180.0 V276.0 H372 V272 H535" stroke="#d32f2f" stroke-width="3" fill="none"/>
+<text class="small" x="150" y="272.0">red 2</text>
+<path d="M78 180.0 V298.0 H386 V292 H535" stroke="#1e63c8" stroke-width="3" fill="none"/>
+<text class="small" x="150" y="294.0">blue (both whites)</text>
+<rect x="440" y="286" width="34" height="12" fill="#e8dcc0" stroke="#555"/><text class="small" x="457" y="282" text-anchor="middle">4.7 kΩ</text>
+<path d="M82 180.0 V320.0 H300" stroke="#111" stroke-width="3" fill="none"/><text class="small" x="150" y="316.0">black: common +, to +5 V</text>
+<text class="name" x="20" y="386" text-anchor="start"></text><text class="small" x="20" y="401" text-anchor="start">Channel 6 stays free.</text><text class="small" x="20" y="416" text-anchor="start">Switch through all aspects to check; if two colours are swapped, swap their wires.</text>
+</svg>

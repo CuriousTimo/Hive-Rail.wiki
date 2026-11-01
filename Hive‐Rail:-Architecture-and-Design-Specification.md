@@ -97,7 +97,9 @@ flowchart TB
 
 ### 2.2 Protocol choice
 
-Zenoh is the only transport between nodes in V1, and **RocNet is the message format on it** for everything RocNet defines: power, halt, locos, clock, sensors, outputs ([RocNet on the Mesh](RocNet-on-the-Mesh)). Hive-Rail's own coordination (the keys below) uses its own namespace. Running Zenoh and LCC side by side means duplicate discovery and duplicate event models. Safety-critical neighbour links should run over Ethernet. Wi-Fi is meant for Priority 2 and 3 traffic and for ESP32 nodes. Whether an ESP32 speaks Zenoh directly (zenoh-pico) or goes through a gateway on the Pi still has to be validated (open question O6).
+Zenoh is the only transport between nodes in V1, and **RocNet is the message format on it** for everything RocNet defines: power, halt, locos, clock, sensors, outputs ([RocNet on the Mesh](RocNet-on-the-Mesh)). Hive-Rail's own coordination (the keys below) uses its own namespace.
+
+**The rule (agreed 2026-10-31):** whatever a RocNet tool such as Rocrail should understand goes as RocNet, used as RocNet itself uses it: a node reports its own sensors, with itself as the sender, in the frame layout Rocrail's RocNet node sends. Hive-Rail's own state goes as JSON on its own keys: heartbeats, the loco register, events, layout packages. So does the simulated hardware of tests and the layout simulator (`hive/{session}/sim/...`): it stands in for wires to a node (a detector, a button), not for messages between nodes, so it never pretends to be a node on RocNet. Running Zenoh and LCC side by side means duplicate discovery and duplicate event models. Safety-critical neighbour links should run over Ethernet. Wi-Fi is meant for Priority 2 and 3 traffic and for ESP32 nodes. Whether an ESP32 speaks Zenoh directly (zenoh-pico) or goes through a gateway on the Pi still has to be validated (open question O6).
 
 ### 2.3 Key expressions
 

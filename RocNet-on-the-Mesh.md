@@ -288,6 +288,7 @@ Loco commands use command station velocity (action 6) and function (action 7), w
 - Requests for a node's own devices never leave that node.
 - A request for another node's device goes to `rn/node/{id}/dev`, with the address from that node's published device list.
 - Sensor reports (group 8) go to `rn/node/{id}/sr` and only to nodes that need them, such as boundary sensors for a handoff.
+- **Sensor reports as sent (implemented 2026-11-01):** a node reports **its own** sensors as a RocNet node does, with itself as the sender: group 8, action 1 (report), an event; data bytes 0 and 1 unused (0), byte 2 the state (1 occupied, 0 free), byte 3 the port. This is how Rocrail's own RocNet node sends it and how Rocrail reads it (feedback bus = the sending node, address = the port), so a port is 0 to 255 per node; a sensor with a higher address is not reported on RocNet (the node logs it). The source is the node's detector: a LocoNet `OPC_INPUT_REP` on its bus, or the layout simulator standing in for the detector (`hive/{session}/sim/{id}/sensor`, simulated hardware, see Architecture §2.2). The node also reports the sensor on its LocoNet and on panel LEDs (`--show-sensors`).
 
 ## 10. Edge adapters
 

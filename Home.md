@@ -30,6 +30,8 @@ flowchart LR
 - [DCC-EX Adapter](DCC-EX-Adapter): driving a DCC-EX command station over USB serial or WiFi: power, emergency stop, shorts and the fast clock
 - [LocoNet Adapter](LocoNet-Adapter): connecting LocoNet centrals and module LocoNet devices, with a LocoNet message reference
 - [Module and Layout Files](Module-and-Layout-Files): **design draft**. Module owners describe their modules once; the planning team builds each meeting's layout from them, and Hive-Rail derives districts, borders, named devices and routes
+- [Signal Faces](Signal-Faces): the **German light signals** Hive-Rail draws (the DB LED signals Viessmann makes for H0), each aspect pictured, as faces and as panel tiles, and how to set one up in the module editor
+- [Choosing and Placing Signals](Choosing-and-Placing-Signals): **which signal goes where** and what it shows: entry, departure, block and distant signals in real situations (animated), Ks, shunting, the common mistakes, which Viessmann models to buy, wiring them with MobaLedLib, and the sources
 - [Transition Zone Specification](Transition-Zone-Specification): catch-and-takeover between clusters with a dual-coil latching relay (after the simulator)
 - [FRED Throttles and the Distributed Master](FRED-Throttles-and-the-Distributed-Master): **started**. FRED/Fredi walk-around support: loco register and throttle numbers done, dispatch next
 - [RocNet Compatibility Matrix](RocNet-Compatibility-Matrix): carrying local RocNet transports across the mesh
