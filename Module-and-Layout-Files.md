@@ -533,8 +533,8 @@ A station track has three occupancy sections: a short stop section at each platf
 | Binding confirmation against the plan | 1.4 |
 | Topology graph and routes | 1.5 |
 | Device map: LocoNet and DCC-EX sensors and points on the mesh with names | new |
-| Dispatcher map and occupancy view | 7.x |
-| Graphical module editor | later |
+| Dispatcher map and occupancy view | 7.6: the web view, on the layout simulator so far |
+| Graphical module editor | done (2026-11-01): `/panel`, modules drawn from SpDrS60 tiles, schema version 3 (§11) |
 | Transition zones at the derived district borders | 5.x |
 
 ## 13. Open questions

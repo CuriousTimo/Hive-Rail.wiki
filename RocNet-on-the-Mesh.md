@@ -355,7 +355,7 @@ Rocrail over RocNet UDP replaces LocoNet over TCP once the RocNet UDP adapter ex
 
 ### 12.2 Stage 2: first LocoNet hardware
 
-A LocoNet USB interface connects an Intellibox Basic and IntelliSwitch to one node through the [LocoNet Adapter](LocoNet-Adapter). Without FREDs, the module LocoNet can stay on the Intellibox as it is today; the node is one more LocoNet client.
+An Intellibox I (65000) and an IB-Switch on one node through the [LocoNet Adapter](LocoNet-Adapter). Without FREDs, the module LocoNet can stay on the Intellibox as it is today; the node is one more LocoNet client. **Run on 30 October 2026** through a GCA101 (LocoNet over UDP) instead of the Intellibox's RS232 port: district power both ways, taking and releasing locos on the Intellibox's slot server, and the IB-Switch's turnout questions ([LocoNet Adapter §4.2](LocoNet-Adapter#42-tested-with-an-intellibox-i)). The RS232 port is still to be tested.
 
 ## 13. Design decisions
 

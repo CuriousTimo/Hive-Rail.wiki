@@ -9,7 +9,7 @@ The **M5StickC** is our **Node-Lite test device**: a Hive-Rail lite node on a sm
 Held with the screen facing you and the USB-C port at the bottom:
 
 | Control | Single press | Double press | Triple press |
-| --- | --- | --- |
+| --- | --- | --- | --- |
 | **A: front button (M5)** | Next screen page | **GLOBAL STOP**: every district that is ON goes to emergency stop, as the board's long press on stop | **GLOBAL GO**: ends the global stop; every district in emergency stop goes back on |
 | **B: side button, right, at the screen** | District power **on / off** (the board's go and stop) | **Fake a short circuit** in this district | – |
 | **Power button, left** | Hold 2 s: switch on; hold 6 s: switch off | – | – |
@@ -79,7 +79,8 @@ The M5StickC does not need to know any computer's address. It **scouts** for **l
 | --- | --- |
 | Flashing over USB: `No serial data received` | The M5StickC may have switched itself off: hold the power button 2 s. If it still fails, flash at 115 200 baud with esptool |
 | The Mac sees no `/dev/cu.usbserial-…` | A charge-only cable, or macOS blocking the accessory: use a data cable; check *System Settings → Privacy & Security → Allow accessories to connect* |
-| Zenoh `CLOSED`, or the node never sees it | The full node must run with `--listen tcp/0.0.0.0:7447`, and the address in `secrets.h` must be that computer's; allow incoming connections for `hive-rail` in macOS |
+| The screen keeps showing `looking for lite servers` | No lite server is running: start a node or the dispatcher with `--lite-server` (the dispatcher's example config has it off). The M5StickC tries again every few seconds; this is not a restart |
+| Zenoh `CLOSED`, or the node never sees it | A lite server must be on the same network (`--lite-server`, Zenoh router on tcp/0.0.0.0:7447); a fallback address in `secrets.h` must be that computer's; allow incoming connections for `hive-rail` in macOS |
 | It flips between online and stale | Heartbeats must come every 250 ms; the nodes call a peer stale after 750 ms |
 
 ## Tests it has passed
@@ -97,5 +98,6 @@ The M5StickC does not need to know any computer's address. It **scouts** for **l
 ## Next
 
 1. **Fake track from the simulator:** the layout simulator drives the sensors, blocks, turnouts and signals of the M5StickC's district as its hardware; the M5StickC reports them like a real node and lists the locos in its district. Its district power stops the trains in its district (the simulator already stops trains in any district without power).
-2. **Scenario driver:** occasional shorts, district stop and go, global stop and go, and fast clock changes injected into every district.
-3. **Load balancing** across lite servers.
+2. **Load balancing** across lite servers.
+
+Done since: the **scenario driver** (2026-10-31, `tools/bench_m5_test.py` with `--sim-hw`): shorts, district stop and go, global stop and go and fast clock changes injected into all three districts for about 20 minutes with six trains; only the trains of the faulty district stop.

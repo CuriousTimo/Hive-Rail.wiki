@@ -714,7 +714,7 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | 3. Mesh and safety | Zenoh integration, heartbeat, default-Stop signals, SafetyActor and HardwareActor | Short-circuit cascade test passes |
 | 4. RocNet mesh | In this order: district power and short reporting; fast clock; clear CLI view with decoded RocNet log; RocNet UDP adapter for Rocrail; loco commands routed to the district owner | Stage 1 software test with Rocrail passes ([RocNet on the Mesh §12](RocNet-on-the-Mesh#12-test-setups)) |
 | 5. Handoff and lease | Transition zone FSM, arbiter, latching relay driver, lease rules | Exit criteria in 9.3 pass |
-| 6. Hardware drivers | DCC-EX driver, LocoNet adapter (Intellibox Basic first) | Stage 2 hardware test, then a real layout section |
+| 6. Hardware drivers | DCC-EX driver, LocoNet adapter (Intellibox I first) | Stage 2 hardware test, then a real layout section |
 | 7. Peripherals | OLED and rotary encoder UI, ESP32 button boxes, timetable displays | Not safety critical |
 | 8. FRED throttles (deferred) | Throttle bus master, throttle slots, dispatch, reconnecting FREDs | Walk-around test with real FREDs and Fredis |
 
@@ -727,10 +727,10 @@ The measured detection and latency numbers for Ethernet and Wi-Fi are recorded i
 | O3 | What are the real liveliness and heartbeat detection times on Ethernet and on Wi-Fi? | Measurement in phase 0 |
 | O4 | How is the loco identified at a seam: operator-declared, RailCom or RFID? | Train tracking (chapter 10) names it where it can, the operator where it cannot; automatic identification decided after the first layout tests (TT4) |
 | O5 | Does the boundary design comply with the electrical conventions of FREMO for module transitions? | Ask the FREMO technical contacts |
-| O6 | Can an ESP32 speak Zenoh directly (zenoh-pico), or does it need a gateway? | Prototype in phase 6 |
+| O6 | Can an ESP32 speak Zenoh directly (zenoh-pico), or does it need a gateway? | **Answered (2026-10-31): yes.** zenoh-pico 1.10.1 on an M5StickC joins as a lite node through a lite server (a full node in Zenoh router mode), about 177 KB heap free ([Node-Lite on the M5StickC](Node-Lite-M5StickC)) |
 | O7 | Is an LCC bridge needed for existing LCC hardware? | Decide after the core has been proven |
 
-RocNet questions are listed in [RocNet on the Mesh §14](RocNet-on-the-Mesh#14-open-questions), LocoNet adapter questions in [LocoNet Adapter §7](LocoNet-Adapter#7-open-questions), FRED questions in [FRED Throttles §13](FRED-Throttles-and-the-Distributed-Master#13-open-questions). Transition zone questions (T1 to T4) are listed in the [Transition Zone Specification §10](Transition-Zone-Specification#10-open-questions), train tracking questions (TT1 to TT4) in 10.7.
+RocNet questions are listed in [RocNet on the Mesh §14](RocNet-on-the-Mesh#14-open-questions), LocoNet adapter questions in [LocoNet Adapter §7](LocoNet-Adapter#7-open-questions), FRED questions in [FRED Throttles §13](FRED-Throttles-and-the-Distributed-Master#13-open-questions). Transition zone questions (T1 to T4) are listed in the [Transition Zone Specification §10](Transition-Zone-Specification#11-open-questions), train tracking questions (TT1 to TT4) in 10.7.
 
 
 ---
@@ -747,7 +747,7 @@ Status: **design.** The loco register (which loco, which district, speed, direct
 
 | Level | Who | Knows |
 | --- | --- | --- |
-| Module | Its profile (`module_profile.json`) | Its blocks, occupancy sensors, turnouts, signals, and its ports to the neighbouring modules |
+| Module | Its module file ([Module and Layout Files](Module-and-Layout-Files)) | Its blocks, occupancy sensors, turnouts, signals, and its ports to the neighbouring modules |
 | District | The district's node | The block graph of its own modules; follows its own trains block by block (10.2) |
 | Layout | The mesh | Which district borders which (bindings, 3.3, and the topology graph, 7.4); the train picture of the whole layout, replicated on every node (10.4) |
 | Border | The receiving node, as seam arbiter | The handoff (chapter 5): the train's identity, speed, direction and functions go along, and the train continues in the neighbour's block graph |
@@ -803,9 +803,9 @@ The rule behind the table: **the knowledge survives as long as one node does; li
 | Loco register: loco, district, speed, direction, functions, replicated with versions and a checksum | Done (FRED design, phase 8.1) |
 | Handoff carrying loco, speed, direction and functions | Designed (chapter 5); `--transfer-loco` tests the register side |
 | Turnout positions | Learned from every LocoNet (`OPC_SW_REQ`, `OPC_SW_ACK`, `OPC_SW_REP`) |
-| Occupancy reports | LocoNet `OPC_INPUT_REP` and RocNet sensor reports are received, not yet assigned to blocks |
-| Module profiles with blocks and sensors, the district graph, the topology between districts | Phase 1 |
-| Following, ghosts, placing, the train picture with block positions | New: after phase 1 |
+| Occupancy reports | LocoNet `OPC_INPUT_REP` (or the layout simulator's) reported on the mesh as RocNet sensor reports (group 8); not yet assigned to blocks |
+| Module profiles with blocks and sensors, the district graph, the topology between districts | Module and layout files with blocks, sensors and districts load and are checked (`--check-layout`, schema version 3); bindings and the live topology are phase 1 |
+| Following, ghosts, placing, the train picture with block positions | In the layout simulator only (`src/layout_sim.rs`); on the nodes after phase 1 |
 | Saving the picture to disk | New: small, can come early |
 
 ### 10.7 Open questions

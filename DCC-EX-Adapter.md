@@ -110,6 +110,10 @@ The node drives the locos of its district on DCC-EX from the [loco register](FRE
 - DCC-EX forgets every loco when it starts. The node sends every loco it drives again when DCC-EX reports its version.
 - Recorded with the transfer test tool: `<t 4444 60 1>` and `<F 4444 0 1>` were answered with `<l>` broadcasts, logged as `loco 4444 speed 60, forward, F0`; then `<t 4444 90 0>` as `loco 4444 speed 90, reverse, F0`.
 
+### 3.2 Turnouts
+
+Where the node is the command station on its LocoNet (`--loconet-connect-slots node`, `--loconet-tcp-slots node`), a switch command (`OPC_SW_REQ`) taken with track power on is also sent to DCC-EX as `<a turnout 1|0>` (closed is 1), so the turnout really switches ([LocoNet Adapter §4.3](LocoNet-Adapter#43-turnouts-with-the-node-as-the-command-station)). Not yet tested with a real accessory decoder (L-Q11): whether 1 is closed on every decoder is still to be checked.
+
 ## 4. Short circuits
 
 From the EX-CommandStation motor driver source: an overload is **not** reported as `<p0>`. DCC-EX cuts the affected track itself and writes a diagnostic:
@@ -166,7 +170,8 @@ Recorded on 2026-10-29 from DCC-EX v5.6.6 (`G-master-202609231425Z`) on an ESP32
 
 ## 7. Not yet implemented
 
-- Functions above F8, accessories (`<a>`).
+- Functions above F8.
+- Accessories other than LocoNet switch commands: DCC-EX's own turnout objects (`<T>`) and their replies are not used.
 - Locos changed on DCC-EX itself (a WiThrottle, EX-RAIL): their `<l>` broadcasts are logged, not yet taken into the register.
 - Current readings (`<JI>`, `<JG>`) once a second for the dashboard, for example `A MAIN 450/2000 mA`.
 - Track manager configuration (`<=>`); the node uses DCC-EX's own configuration.

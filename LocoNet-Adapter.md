@@ -1,10 +1,12 @@
-> **Status:** design draft. The LocoNet adapter connects a Hive-Rail node to LocoNet equipment and translates to and from [RocNet on the mesh](RocNet-on-the-Mesh). Protocol facts come from the Digitrax *LocoNet Personal Use Edition 1.0* (PE). The PE is licensed for personal use only, so it is not stored in this repository; this page only summarises what is needed for interoperability.
+> **Status:** largely implemented (see the notes below); the translation of switches and loco commands to RocNet on the mesh is still design. The LocoNet adapter connects a Hive-Rail node to LocoNet equipment and translates to and from [RocNet on the mesh](RocNet-on-the-Mesh). Protocol facts come from the Digitrax *LocoNet Personal Use Edition 1.0* (PE). The PE is licensed for personal use only, so it is not stored in this repository; this page only summarises what is needed for interoperability.
 >
 > **Implemented (2026-10-28):** the LocoNet codec (validation, stream decoding, decoded log lines), LocoNet over TCP on port 1234 with text (LbServer) and binary clients detected per client, power (GPON, GPOFF, IDLE) for the node's district, and the fast clock written to slot 123. Tested with Rocrail. Each LocoNet connection has a slot owner: `external` (its own slot master, such as Rocrail's slot server, which stays on, or a central; the node follows its slots by loco address and answers no slot requests) or `node` (the node answers `LOCO_ADR`, `MOVE_SLOTS` and `RQ_SL_DATA` with the layout's throttle numbers). A loco entering the district is taken on an external slot master (§4).
 
 > **Added (2026-10-30):** LocoNet over UDP through a GCA101, stage 2 on an Intellibox I (§4.2), taking a loco only after the null move is confirmed and marking its slot with the node's throttle ID, and turnout answers when the node is the command station (§4.3).
 >
-> **Implemented (2026-10-29), not yet tested with a real central:** a **serial LocoNet interface** as the node's bus (`--loconet-serial <port>`): the RS232 port of an Intellibox I (65000) in LocoNet mode, or a LocoBuffer. Defaults 19200 baud with RTS/CTS and an external slot master. `--loconet-fast-clock off` keeps the fast clock off a bus whose central has none. Not yet: switch and sensor translation.
+> **Added (2026-10-31 and 11-01):** a panel as an occupancy display (`--show-sensors`, §4.3), and `OPC_INPUT_REP` from the bus or the layout simulator reported on the mesh as a RocNet sensor report (group 8 on `rn/node/{id}/sr`). Switch commands are answered and learned on the node and sent to DCC-EX, but not yet published on the mesh (`rn/node/{id}/dev`); locos go through the loco register, not yet as RocNet loco frames (§2).
+>
+> **Implemented (2026-10-29), not yet tested with a real central:** a **serial LocoNet interface** as the node's bus (`--loconet-serial <port>`): the RS232 port of an Intellibox I (65000) in LocoNet mode, or a LocoBuffer. Defaults 19200 baud with RTS/CTS and an external slot master. `--loconet-fast-clock off` keeps the fast clock off a bus whose central has none.
 
 **Contents**
 
@@ -76,17 +78,17 @@ Rocrail reads slot 123 and writes the new time once per fast minute. Every slot-
 | `OPC_IDLE` | mesh to LocoNet | Sent to local clients for a district stop and for the global emergency stop (halt on `rn/cs/all`) |
 | `TRK` power bit, unrequested power off | LocoNet to mesh | Status event on `rn/cs/node/{id}`, `node/{id}/power = Short` |
 | Slot 123 fast clock | mesh to LocoNet | `OPC_WR_SL_DATA` to slot 123 with setter ID `7F 7E`, on each fast minute and on every change of the `rn/ck` clock. Clock writes from LocoNet are ignored: Hive-Rail commands the clock |
-| `OPC_LOCO_SPD`, `OPC_LOCO_DIRF`, `OPC_LOCO_SND` from the central's own throttles | LocoNet to mesh | Group 1 velocity / function on `rn/loco/{address}`, with the address from the central's slot |
-| RocNet velocity / function for a loco in this district | mesh to LocoNet | Node acquires the address on the central (`OPC_LOCO_ADR`, null move) and writes speed and functions to that slot |
-| `OPC_SW_REQ`, `OPC_SW_REP` | both | Group 1 switch on `rn/node/{id}/dev`, events for feedback |
-| `OPC_INPUT_REP` | LocoNet to mesh | Group 8 sensor report on `rn/node/{id}/sr` |
+| `OPC_LOCO_SPD`, `OPC_LOCO_DIRF`, `OPC_LOCO_SND` from the central's own throttles | LocoNet to mesh | Group 1 velocity / function on `rn/loco/{address}`, with the address from the central's slot (today through the loco register, not as RocNet frames) |
+| RocNet velocity / function for a loco in this district | mesh to LocoNet | Node acquires the address on the central (`OPC_LOCO_ADR`, null move) and writes speed and functions to that slot (today through the loco register, not as RocNet frames) |
+| `OPC_SW_REQ`, `OPC_SW_REP` | both | Group 1 switch on `rn/node/{id}/dev`, events for feedback (not yet built) |
+| `OPC_INPUT_REP` | LocoNet to mesh | Group 8 sensor report on `rn/node/{id}/sr` (built 2026-11-01) |
 | Slot 124 programming | — | Local only |
 
 The central's slot numbers never leave the node.
 
 ## 3. Power and short detection
 
-A short on a LocoNet central is detected when the central reports power off (`OPC_GPOFF`, or the power bit in the `TRK` byte of a slot read dropping) **without** a power-off request from the node or the mesh in the moment before. The node then reports `Short` for its district (see [RocNet on the Mesh §6](RocNet-on-the-Mesh#6-global-power-emergency-stop-and-short-circuits)). How the Intellibox Basic signals a short on LocoNet is checked in stage 2 (L-Q1).
+A short on a LocoNet central is detected when the central reports power off (`OPC_GPOFF`, or the power bit in the `TRK` byte of a slot read dropping) **without** a power-off request from the node or the mesh in the moment before. The node then reports `Short` for its district (see [RocNet on the Mesh §6](RocNet-on-the-Mesh#6-district-power-emergency-stop-and-short-circuits)). How the Intellibox I signals a short on LocoNet is still to be recorded (L-Q1).
 
 ## 4. Loco commands on a LocoNet central
 
@@ -262,7 +264,7 @@ flowchart LR
         IB --- IS["IntelliSwitch"]
     end
     subgraph win["Windows PC"]
-        HW["Hive-Rail node"] <-->|"RocNet UDP"| RR["Rocrail"]
+        HW["Hive-Rail node"] <-->|"LocoNet over TCP<br/>(RocNet UDP later)"| RR["Rocrail"]
     end
     HM <-->|"Zenoh mesh"| HW
 ```
