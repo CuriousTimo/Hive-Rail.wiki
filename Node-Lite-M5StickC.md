@@ -95,6 +95,10 @@ The M5StickC does not need to know any computer's address. It **scouts** for **l
 | 2026-10-31 | Layout over the mesh | Its district's package (841 bytes) from both lite servers; checksum and borders to MacBook and Windows |
 | 2026-10-31 | Lite servers and failover | Found by scouting; when its lite server stopped, it moved to the other without a missed heartbeat |
 
+## Its district, adopted
+
+A lite node follows no trains itself: the full node that carries it (its lite server, with `--layout`) **adopts its district** (2026-11-02). That node follows the trains there from the lite node's sensor reports (RocNet group 8 on `rn/node/<id>/sr`), publishes the district's track and train picture in its name, takes trains in and hands them back at the border, and sends the lite node the holds before a border (`node/<id>/holds`), which the lite node applies on its command station. When the lite node moves to another lite server, that one adopts the district. Tested with a node standing in for the lite node (`--lite-via MacBook`, `tools/district_sim_step9.py`). **Still to do in the firmware:** report its detectors as RocNet sensor reports, and apply the holds.
+
 ## Next
 
 1. **Fake track from the simulator:** the layout simulator drives the sensors, blocks, turnouts and signals of the M5StickC's district as its hardware; the M5StickC reports them like a real node and lists the locos in its district. Its district power stops the trains in its district (the simulator already stops trains in any district without power).

@@ -21,6 +21,8 @@ flowchart LR
     NA <-->|"RocNet over Zenoh"| NB <-->|"RocNet over Zenoh"| NC
 ```
 
+**Code documentation:** [curioustimo.github.io/Hive-Rail](https://curioustimo.github.io/Hive-Rail/) (rustdoc, from `main`); working on the code: [CONTRIBUTING.md](https://github.com/CuriousTimo/Hive-Rail/blob/main/CONTRIBUTING.md).
+
 ## Design documents
 
 - [Architecture and Design Specification](Hive%E2%80%90Rail:-Architecture-and-Design-Specification): goals, safety rules, heartbeats, handoff, actors, roadmap, and **distributed train tracking** (§10), the core idea

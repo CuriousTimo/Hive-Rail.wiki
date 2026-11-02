@@ -108,7 +108,7 @@ The track is a small graph, not a drawing. Each piece of `track` runs between tw
 
 ### 3.3 Stations
 
-A station (Betriebsstelle) has the name and short code used in the timetable, and its tracks with their **usable length** and whether they have a platform. A station can span several modules; each module lists the station tracks it holds, and the layout joins them by name (M-Q4). A station track can be a passing siding (`"passing": true`): a slower train waits there to let a faster one by.
+A station (Betriebsstelle) has the name and short code used in the timetable, and its tracks with their **usable length** and whether they have a platform. **A station is one module** (decided 2026-11-02, M-Q4): a station, a passing loop, a long bridge, a transition at an unusual place, anything always used in one composition is designed and built as one and is one module file, even when it is split into boxes to transport it (`boxes`, §11.3). `--check-layout` reports a station found in two modules. A station track can be a passing siding (`"passing": true`): a slower train waits there to let a faster one by.
 
 **Passing loops.** A passing loop on the open line (Überholstelle) is not a station: it has no platforms, and trains do not stop there by timetable. It goes under `passing_loops` instead of `stations`, in the same form: a name, and per direction the through track and the passing siding (`"passing": true`). Trains run straight on along the through track. They take the siding only when the through track is taken, or when a faster train follows close behind; then they wait at the siding's exit signal until it has passed. One entry signal per direction guards both tracks. Like a station, a passing loop may span two modules (as Cdorf in the bench example), but not a district border. The web view shows its name in small italics, with no station label and no station board. A track marked `platform` in a passing loop is an error.
 
@@ -510,6 +510,17 @@ Track, curve, left- and right-hand turnout, crossing and double slip (two cells 
 - **Devices** keep their bus, address and decoder; a tile only names its device.
 - **Blocks:** each occupancy section is a block, drawn on its tiles, with its sensor; `role` is `stop`, `brake`, `throat`, or at a district border `transfer`, `edge` or `entry`.
 
+**Boxes.** A module that is one composition but too long to carry (a station, a passing loop, a long bridge) lists the boxes it is built of, from end A, so that layout planning knows the real pieces and the editor and the map show where they meet (a dashed line; no turnout or signal on a joint):
+
+```json
+"boxes": [
+  { "id": "west", "length_mm": 1200 },
+  { "id": "east", "length_mm": 1200 }
+]
+```
+
+Together they must be the module's length (`--check-layout`). The example's Cdorf is one module of two boxes of 1200 mm (`examples/layout/timo-cdorf.json`).
+
 ### 11.4 What Hive-Rail derives from the tiles
 
 The track pieces between turnouts, buffer stops and module ends, with their lengths; turnouts (a double slip as two halves, 4a and 4b); each signal's and sensor's track, place and direction (a signal faces the way its tile faces); each block's extent; stations' usable lengths; the map, drawn from the tiles and placed by joining the module ends, its lamps following the layout.
@@ -544,7 +555,7 @@ A station track has three occupancy sections: a short stop section at each platf
 | M-Q1 | Which FREMO end profile names exist per module system, and which fit each other? | From the FREMO norms per module system; a table in Hive-Rail |
 | M-Q2 | Do FREMO groups already keep module data in a format Hive-Rail could import? FREMO:87, for example, keeps a module database and plans arrangements from checked CAD drawings | Ask the planning teams |
 | M-Q3 | How are three-way turnouts, double slips and crossings described: more legs, or a small graph of their own? | First real modules |
-| M-Q4 | Is joining a station across modules by name enough, or does a station need its own file? | First multi-module station |
+| M-Q4 | Is joining a station across modules by name enough, or does a station need its own file? | **Answered (2026-11-02):** a station is one module, one file, however many boxes it is built of (§3.3, `boxes` in §11.3) |
 | M-Q5 | How does the layout file reach the nodes at the meeting: copied by hand, or shared on the mesh with a version? | Answered (§9): district files by file before the meeting or live on the mesh; the locked layout published on the mesh with a version |
 | M-Q9 | Locked layout: no edits at all, or proposals that become active once the planning team approves them? | Starting rule: proposals with approval (§9.4); decide with the first meetings |
 | M-Q6 | Besides block cuts, does the module file describe other electrical sections, for example a separately fed station or a reverse loop? | Booster and occupancy tests |
